@@ -2043,3 +2043,218 @@ x = (a b = c) /* c */ + 1
               (identifier))))
         (block_comment)
         (number_literal)))))
+
+==================
+var before a type
+==================
+
+var Map<String, String> p = [:]
+var String s = 'a'
+var List<String> a, b = null
+
+---
+
+(source_file
+  (local_variable_declaration
+    type: (generic_type
+      base: (type_identifier)
+      arguments: (type_arguments
+        (type_identifier)
+        (type_identifier)))
+    (variable_declarator
+      name: (identifier)
+      value: (map_literal)))
+  (local_variable_declaration
+    type: (type_identifier)
+    (variable_declarator
+      name: (identifier)
+      value: (string_literal)))
+  (local_variable_declaration
+    type: (generic_type
+      base: (type_identifier)
+      arguments: (type_arguments
+        (type_identifier)))
+    (variable_declarator
+      name: (identifier))
+    (variable_declarator
+      name: (identifier)
+      value: (null_literal))))
+
+==================
+in with a generic type before && and ||
+==================
+
+if (key in List<String> && key.size() == 2) { }
+def b = k in Map<K, V> || c
+
+---
+
+(source_file
+  (if_statement
+    condition: (binary_expression
+      left: (membership_expression
+        element: (identifier)
+        collection: (generic_type
+          base: (type_identifier)
+          arguments: (type_arguments
+            (type_identifier))))
+      right: (binary_expression
+        left: (method_invocation
+          function: (field_access
+            object: (identifier)
+            field: (identifier))
+          arguments: (argument_list))
+        right: (number_literal)))
+    consequence: (block))
+  (local_variable_declaration
+    (variable_declarator
+      name: (identifier)
+      value: (binary_expression
+        left: (membership_expression
+          element: (identifier)
+          collection: (generic_type
+            base: (type_identifier)
+            arguments: (type_arguments
+              (type_identifier)
+              (type_identifier))))
+        right: (identifier)))))
+
+==================
+A method named as called first in a closure
+==================
+
+def r = xs.collect { as(it, 1) }
+xs.each { as(1); foo(2) }
+
+---
+
+(source_file
+  (local_variable_declaration
+    (variable_declarator
+      name: (identifier)
+      value: (method_invocation
+        function: (field_access
+          object: (identifier)
+          field: (identifier))
+        closure: (closure
+          (method_invocation
+            function: (identifier)
+            arguments: (argument_list
+              (identifier)
+              (number_literal)))))))
+  (expression_statement
+    (method_invocation
+      function: (field_access
+        object: (identifier)
+        field: (identifier))
+      closure: (closure
+        (method_invocation
+          function: (identifier)
+          arguments: (argument_list
+            (number_literal)))
+        (expression_statement
+          (method_invocation
+            function: (identifier)
+            arguments: (argument_list
+              (number_literal))))))))
+
+==================
+Type arguments with a line break before the closing angle bracket
+==================
+
+def f() {
+    Map<
+            String,
+            Map<String, Integer>
+            > m =
+            new LinkedHashMap<>()
+}
+
+---
+
+(source_file
+  (method_declaration
+    name: (identifier)
+    parameters: (formal_parameters)
+    body: (block
+      (local_variable_declaration
+        type: (generic_type
+          base: (type_identifier)
+          arguments: (type_arguments
+            (type_identifier)
+            (generic_type
+              base: (type_identifier)
+              arguments: (type_arguments
+                (type_identifier)
+                (type_identifier)))))
+        name: (identifier)
+        value: (object_creation_expression
+          type: (generic_type
+            base: (type_identifier)
+            arguments: (type_arguments))
+          arguments: (argument_list))))))
+
+==================
+Slashy string over lines with a method called on it
+==================
+
+def f() {
+    def p = 1
+    /package ${p};
+    |x/.stripMargin()
+}
+
+def g(a) {
+    def l = h(a)
+
+        /public ${a}(${a} parent) {
+    |}/.stripMargin()
+}
+
+---
+
+(source_file
+  (method_declaration
+    name: (identifier)
+    parameters: (formal_parameters)
+    body: (block
+      (local_variable_declaration
+        (variable_declarator
+          name: (identifier)
+          value: (number_literal)))
+      (expression_statement
+        (method_invocation
+          function: (field_access
+            object: (string_literal
+              (string_fragment)
+              (gstring_brace_interpolation
+                value: (identifier))
+              (string_fragment))
+            field: (identifier))
+          arguments: (argument_list)))))
+  (method_declaration
+    name: (identifier)
+    parameters: (formal_parameters
+      (formal_parameter
+        name: (identifier)))
+    body: (block
+      (local_variable_declaration
+        (variable_declarator
+          name: (identifier)
+          value: (method_invocation
+            function: (identifier)
+            arguments: (argument_list
+              (identifier)))))
+      (expression_statement
+        (method_invocation
+          function: (field_access
+            object: (string_literal
+              (string_fragment)
+              (gstring_brace_interpolation
+                value: (identifier))
+              (string_fragment)
+              (gstring_brace_interpolation
+                value: (identifier))
+              (string_fragment))
+            field: (identifier))
+          arguments: (argument_list))))))
