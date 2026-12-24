@@ -17,7 +17,7 @@ jobs:
         run: |
           sudo fallocate -l 24G /mnt/gen.swap || sudo dd if=/dev/zero of=/mnt/gen.swap bs=1M count=24576
           sudo chmod 600 /mnt/gen.swap; sudo mkswap /mnt/gen.swap; sudo swapon /mnt/gen.swap; free -m; df -h / /mnt
-      - run: npm ci --ignore-scripts && node node_modules/tree-sitter-cli/install.js
+      - run: npm ci --ignore-scripts && (cd node_modules/tree-sitter-cli && node install.js) && node_modules/tree-sitter-cli/tree-sitter --version
       - name: Generate
         run: |
           rm src/parser.c
