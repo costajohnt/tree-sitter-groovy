@@ -187,15 +187,20 @@ function memberModifiers($) {
 // A closure after its `{`.
 function closureBody($) {
   return [
-    optional(seq(optional($._line_break), $.closure_parameters)),
     choice(
-      repeat(choice($._statement, ';', $._line_break)),
+      seq(
+        optional(seq(optional($._line_break), $.closure_parameters)),
+        choice(
+          repeat(choice($._statement, ';', $._line_break)),
+          alias($._closure_command, $.command_chain),
+          alias($._closure_declaration, $.local_variable_declaration),
+        ),
+      ),
+      // Not after parameters, where `as` must stay a name: `{ String as -> as }`.
       seq(
         alias($._closure_as_call, $.method_invocation),
         repeat(choice($._statement, ';', $._line_break)),
       ),
-      alias($._closure_command, $.command_chain),
-      alias($._closure_declaration, $.local_variable_declaration),
     ),
     '}',
   ];
