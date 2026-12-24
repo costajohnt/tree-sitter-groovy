@@ -1,0 +1,31 @@
+name: Generate parser once
+on:
+  push:
+    branches: [gen/groovyfmt-304]
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Add swap
+        run: |
+          sudo fallocate -l 24G /mnt/gen.swap || sudo dd if=/dev/zero of=/mnt/gen.swap bs=1M count=24576
+          sudo chmod 600 /mnt/gen.swap; sudo mkswap /mnt/gen.swap; sudo swapon /mnt/gen.swap; free -m; df -h / /mnt
+      - run: npm ci --ignore-scripts && node node_modules/tree-sitter-cli/install.js
+      - name: Generate
+        run: |
+          rm src/parser.c
+          /usr/bin/time -v node_modules/.bin/tree-sitter generate
+          test -s src/parser.c
+          git diff --stat
+      - run: node_modules/.bin/tree-sitter test
+      - uses: actions/upload-artifact@v7
+        with:
+          name: src
+          path: src
