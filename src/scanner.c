@@ -1425,6 +1425,11 @@ bool tree_sitter_groovy_external_scanner_scan(
                 bool broke = false;
                 enum ParenGap gap = skip_comment_gap(lexer, &broke);
                 if (!broke) {
+                    if (gap == GAP_END && lexer->lookahead == '}'
+                        && valid_symbols[CLOSURE_ARGUMENT_START] && is_name_argument(word, len)) {
+                        lexer->result_symbol = CLOSURE_ARGUMENT_START;
+                        return true;
+                    }
                     // a comment ends the statement; any other `/` divides
                     lexer->result_symbol = COMMAND_NAME_START;
                     return gap != GAP_SLASH && valid_symbols[COMMAND_NAME_START]

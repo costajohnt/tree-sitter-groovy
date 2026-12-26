@@ -655,7 +655,7 @@
     },
     "_bare_cast_command": {
       "type": "PREC_DYNAMIC",
-      "value": -1,
+      "value": -3,
       "content": {
         "type": "SEQ",
         "members": [
@@ -5308,7 +5308,7 @@
           },
           {
             "type": "PREC_DYNAMIC",
-            "value": -3,
+            "value": -5,
             "content": {
               "type": "SEQ",
               "members": [
@@ -7217,7 +7217,7 @@
           },
           {
             "type": "PREC_DYNAMIC",
-            "value": -3,
+            "value": -5,
             "content": {
               "type": "SEQ",
               "members": [
@@ -8622,22 +8622,26 @@
       ]
     },
     "expression_statement": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "SYMBOL",
-          "name": "_expression"
-        },
-        {
-          "type": "ALIAS",
-          "content": {
+      "type": "PREC_DYNAMIC",
+      "value": -1,
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
             "type": "SYMBOL",
-            "name": "_static_assignment"
+            "name": "_expression"
           },
-          "named": true,
-          "value": "assignment_expression"
-        }
-      ]
+          {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_static_assignment"
+            },
+            "named": true,
+            "value": "assignment_expression"
+          }
+        ]
+      }
     },
     "_expression": {
       "type": "CHOICE",
@@ -10327,7 +10331,7 @@
           },
           {
             "type": "PREC_DYNAMIC",
-            "value": -3,
+            "value": -5,
             "content": {
               "type": "SEQ",
               "members": [
