@@ -122,14 +122,15 @@ x = a<b>f(1, c)
 ---
 
 (source_file
-  (assignment
-    left: (identifier)
-    right: (binary_expression
-      left: (binary_expression
-        left: (identifier)
-        right: (identifier))
-      right: (method_invocation
-        function: (identifier)
-        arguments: (argument_list
-          (number_literal)
-          (identifier))))))
+  (expression_statement
+    (assignment_expression
+      left: (identifier)
+      right: (binary_expression
+        left: (binary_expression
+          left: (identifier)
+          right: (identifier))
+        right: (method_invocation
+          function: (identifier)
+          arguments: (argument_list
+            (number_literal)
+            (identifier)))))))
