@@ -3188,7 +3188,9 @@ module.exports = grammar({
     // `(a, b) -> { a + b }`, `(String s) -> s.trim()`. The body is a
     // block or an expression. prec.dynamic: `{ x -> x }` stays a closure
     // with a parameter, not a closure holding a lambda.
-    lambda_expression: $ => prec.right(PREC.ASSIGN, prec.dynamic(-1, seq(
+    // -6 outweighs what the closure's own body scores as statements: `{`, `x ->` and
+    // `println x` on lines of their own (see expression_statement).
+    lambda_expression: $ => prec.right(PREC.ASSIGN, prec.dynamic(-6, seq(
       field('parameters', choice(
         alias($.identifier, $.formal_parameter),
         alias($._lambda_parameters, $.formal_parameters),

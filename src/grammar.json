@@ -173,17 +173,9 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_command_statement"
+          "name": "command_chain"
         }
       ]
-    },
-    "_command_statement": {
-      "type": "PREC_DYNAMIC",
-      "value": -2,
-      "content": {
-        "type": "SYMBOL",
-        "name": "command_chain"
-      }
     },
     "_script_untyped_method": {
       "type": "PREC",
@@ -262,66 +254,160 @@
       }
     },
     "command_chain": {
-      "type": "CHOICE",
-      "members": [
-        {
-          "type": "PREC",
-          "value": 2,
-          "content": {
-            "type": "SEQ",
-            "members": [
-              {
-                "type": "FIELD",
-                "name": "receiver",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "identifier"
+      "type": "PREC_DYNAMIC",
+      "value": -2,
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "PREC",
+            "value": 2,
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "receiver",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "identifier"
+                  }
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_command_closure_start"
+                        },
+                        {
+                          "type": "FIELD",
+                          "name": "argument",
+                          "content": {
+                            "type": "SYMBOL",
+                            "name": "_expression"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "FIELD",
+                      "name": "argument",
+                      "content": {
+                        "type": "SYMBOL",
+                        "name": "_command_argument"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_command_later_argument"
+                  }
                 }
-              },
-              {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SEQ",
+              ]
+            }
+          },
+          {
+            "type": "PREC",
+            "value": 2,
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "receiver",
+                  "content": {
+                    "type": "CHOICE",
                     "members": [
                       {
                         "type": "SYMBOL",
-                        "name": "_command_closure_start"
+                        "name": "identifier"
                       },
                       {
-                        "type": "FIELD",
-                        "name": "argument",
-                        "content": {
-                          "type": "SYMBOL",
-                          "name": "_expression"
-                        }
+                        "type": "SYMBOL",
+                        "name": "field_access"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "safe_navigation_expression"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "spread_dot_expression"
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "string_literal"
                       }
                     ]
-                  },
-                  {
-                    "type": "FIELD",
-                    "name": "argument",
-                    "content": {
-                      "type": "SYMBOL",
-                      "name": "_command_argument"
-                    }
                   }
-                ]
-              },
-              {
-                "type": "REPEAT",
-                "content": {
-                  "type": "SYMBOL",
-                  "name": "_command_later_argument"
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SEQ",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_command_literal_start"
+                        },
+                        {
+                          "type": "FIELD",
+                          "name": "argument",
+                          "content": {
+                            "type": "CHOICE",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "_expression"
+                              },
+                              {
+                                "type": "ALIAS",
+                                "content": {
+                                  "type": "SYMBOL",
+                                  "name": "_command_quoted_named_argument"
+                                },
+                                "named": true,
+                                "value": "named_argument"
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "FIELD",
+                      "name": "argument",
+                      "content": {
+                        "type": "ALIAS",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_command_named_argument"
+                        },
+                        "named": true,
+                        "value": "named_argument"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_command_later_argument"
+                  }
                 }
-              }
-            ]
-          }
-        },
-        {
-          "type": "PREC",
-          "value": 2,
-          "content": {
+              ]
+            }
+          },
+          {
             "type": "SEQ",
             "members": [
               {
@@ -345,122 +431,64 @@
                     {
                       "type": "SYMBOL",
                       "name": "spread_dot_expression"
-                    },
-                    {
-                      "type": "SYMBOL",
-                      "name": "string_literal"
                     }
                   ]
                 }
               },
               {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SEQ",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "_command_literal_start"
-                      },
-                      {
-                        "type": "FIELD",
-                        "name": "argument",
-                        "content": {
-                          "type": "CHOICE",
-                          "members": [
-                            {
-                              "type": "SYMBOL",
-                              "name": "_expression"
-                            },
-                            {
-                              "type": "ALIAS",
-                              "content": {
-                                "type": "SYMBOL",
-                                "name": "_command_quoted_named_argument"
-                              },
-                              "named": true,
-                              "value": "named_argument"
-                            }
-                          ]
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "type": "FIELD",
-                    "name": "argument",
-                    "content": {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_command_named_argument"
-                      },
-                      "named": true,
-                      "value": "named_argument"
-                    }
-                  }
-                ]
+                "type": "FIELD",
+                "name": "argument",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_command_trailing_argument"
+                }
               },
               {
-                "type": "REPEAT",
+                "type": "REPEAT1",
                 "content": {
                   "type": "SYMBOL",
                   "name": "_command_later_argument"
                 }
               }
             ]
-          }
-        },
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "receiver",
-              "content": {
-                "type": "CHOICE",
-                "members": [
-                  {
+          },
+          {
+            "type": "PREC_DYNAMIC",
+            "value": -1,
+            "content": {
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "FIELD",
+                  "name": "receiver",
+                  "content": {
                     "type": "SYMBOL",
-                    "name": "identifier"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "field_access"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "safe_navigation_expression"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "spread_dot_expression"
+                    "name": "parenthesized_expression"
                   }
-                ]
-              }
-            },
-            {
-              "type": "FIELD",
-              "name": "argument",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_command_trailing_argument"
-              }
-            },
-            {
-              "type": "REPEAT1",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_command_later_argument"
-              }
+                },
+                {
+                  "type": "SYMBOL",
+                  "name": "_command_literal_start"
+                },
+                {
+                  "type": "FIELD",
+                  "name": "argument",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_expression"
+                  }
+                },
+                {
+                  "type": "REPEAT",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_command_later_argument"
+                  }
+                }
+              ]
             }
-          ]
-        },
-        {
-          "type": "PREC_DYNAMIC",
-          "value": -1,
-          "content": {
+          },
+          {
             "type": "SEQ",
             "members": [
               {
@@ -468,124 +496,92 @@
                 "name": "receiver",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "parenthesized_expression"
+                  "name": "string_literal"
                 }
-              },
-              {
-                "type": "SYMBOL",
-                "name": "_command_literal_start"
               },
               {
                 "type": "FIELD",
                 "name": "argument",
                 "content": {
-                  "type": "SYMBOL",
-                  "name": "_expression"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "identifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "field_access"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "method_invocation"
+                    }
+                  ]
                 }
               },
               {
-                "type": "REPEAT",
+                "type": "REPEAT1",
                 "content": {
                   "type": "SYMBOL",
                   "name": "_command_later_argument"
                 }
               }
             ]
-          }
-        },
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "receiver",
-              "content": {
-                "type": "SYMBOL",
-                "name": "string_literal"
-              }
-            },
-            {
-              "type": "FIELD",
-              "name": "argument",
-              "content": {
-                "type": "CHOICE",
-                "members": [
-                  {
-                    "type": "SYMBOL",
-                    "name": "identifier"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "field_access"
-                  },
-                  {
-                    "type": "SYMBOL",
-                    "name": "method_invocation"
-                  }
-                ]
-              }
-            },
-            {
-              "type": "REPEAT1",
-              "content": {
-                "type": "SYMBOL",
-                "name": "_command_later_argument"
-              }
-            }
-          ]
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_call_chain"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "_lambda_command"
-        },
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "receiver",
-              "content": {
-                "type": "SYMBOL",
-                "name": "identifier"
-              }
-            },
-            {
-              "type": "FIELD",
-              "name": "argument",
-              "content": {
-                "type": "ALIAS",
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_call_chain"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "_lambda_command"
+          },
+          {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "receiver",
                 "content": {
                   "type": "SYMBOL",
-                  "name": "_command_keyword_argument"
-                },
-                "named": true,
-                "value": "identifier"
+                  "name": "identifier"
+                }
+              },
+              {
+                "type": "FIELD",
+                "name": "argument",
+                "content": {
+                  "type": "ALIAS",
+                  "content": {
+                    "type": "SYMBOL",
+                    "name": "_command_keyword_argument"
+                  },
+                  "named": true,
+                  "value": "identifier"
+                }
               }
-            }
-          ]
-        },
-        {
-          "type": "SEQ",
-          "members": [
-            {
-              "type": "FIELD",
-              "name": "receiver",
-              "content": {
+            ]
+          },
+          {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "FIELD",
+                "name": "receiver",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "field_access"
+                }
+              },
+              {
                 "type": "SYMBOL",
-                "name": "field_access"
+                "name": "_command_name"
               }
-            },
-            {
-              "type": "SYMBOL",
-              "name": "_command_name"
-            }
-          ]
-        }
-      ]
+            ]
+          }
+        ]
+      }
     },
     "_call_chain": {
       "type": "PREC_RIGHT",
