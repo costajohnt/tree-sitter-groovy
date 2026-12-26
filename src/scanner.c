@@ -116,11 +116,12 @@ static bool one_of(const char *word, unsigned len, const char *const *words, uns
 }
 
 // Whether a name may be a command call's one argument: not one of the
-// operators `as`, `in` and `instanceof`, nor `case` or `default`.
+// operators `as`, `in` and `instanceof`, nor `case`, `default` or `else`.
 static bool is_name_argument(const char *word, unsigned len) {
     return !((len == 2 && (memcmp(word, "as", 2) == 0 || memcmp(word, "in", 2) == 0))
         || (len == 10 && memcmp(word, "instanceof", 10) == 0)
         || (len == 4 && memcmp(word, "case", 4) == 0)
+        || (len == 4 && memcmp(word, "else", 4) == 0)
         || (len == 7 && memcmp(word, "default", 7) == 0));
 }
 
@@ -197,8 +198,7 @@ static bool finish_command_named_key(TSLexer *lexer, const bool *valid_symbols,
         lexer->mark_end(lexer);
     }
     // A closure's whole body, `{ x -> println x }`: the name and then `}`.
-    if (valid_symbols[CLOSURE_COMMAND_ARGUMENT] && is_name_argument(word, len)
-        && !(len == 4 && memcmp(word, "else", 4) == 0)) {
+    if (valid_symbols[CLOSURE_COMMAND_ARGUMENT] && is_name_argument(word, len)) {
         while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
             lexer->advance(lexer, false);
         }
@@ -214,8 +214,7 @@ static bool finish_command_named_key(TSLexer *lexer, const bool *valid_symbols,
     // `if (c) o.f a - b` then `else`: the name a binary operator follows, as
     // the first operand of a braceless if body's one command argument. None of
     // the tokens below starts with an operator, so a miss returns false.
-    if (valid_symbols[COMMAND_OPERAND] && is_name_argument(word, len)
-        && !(len == 4 && memcmp(word, "else", 4) == 0) && is_operator_char(n)) {
+    if (valid_symbols[COMMAND_OPERAND] && is_name_argument(word, len) && is_operator_char(n)) {
         if (!finish_command_operand(lexer)) {
             return false;
         }
@@ -298,7 +297,7 @@ static bool finish_closure_declaration(TSLexer *lexer, int32_t first, bool self)
     }
     char word[12];
     unsigned len = read_word(lexer, word, sizeof(word));
-    if (!is_name_argument(word, len) || (len == 4 && memcmp(word, "else", 4) == 0)) {
+    if (!is_name_argument(word, len)) {
         return false;
     }
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
@@ -487,11 +486,50 @@ static enum ParenGap skip_paren_gap(TSLexer *lexer, unsigned *budget) {
     }
 }
 
+// Skips whitespace and comments, and says whether a line ended in them.
+static enum ParenGap skip_comment_gap(TSLexer *lexer, bool *broke) {
+    unsigned budget = SKIP_BUDGET;
+    for (;;) {
+        while (is_whitespace(lexer->lookahead)) {
+            *broke |= lexer->lookahead == '\n' || lexer->lookahead == '\r';
+            if (!skip_step(lexer, &budget)) {
+                return GAP_FAIL;
+            }
+            lexer->advance(lexer, false);
+        }
+        if (lexer->lookahead != '/') {
+            return GAP_END;
+        }
+        lexer->advance(lexer, false);
+        if (lexer->lookahead == '/') {
+            while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
+                if (!skip_step(lexer, &budget)) {
+                    return GAP_FAIL;
+                }
+                lexer->advance(lexer, false);
+            }
+        } else if (lexer->lookahead == '*') {
+            lexer->advance(lexer, false);
+            int32_t prev = 0;
+            while (!(prev == '*' && lexer->lookahead == '/')) {
+                if (!skip_step(lexer, &budget)) {
+                    return GAP_FAIL;
+                }
+                prev = lexer->lookahead;
+                lexer->advance(lexer, false);
+            }
+            lexer->advance(lexer, false);
+        } else {
+            return GAP_SLASH;
+        }
+    }
+}
+
 // `_paren_command_start`, with the lexer just past a parenthesized command's
 // first name: whether an index or a binary operator continues the name into an
 // expression argument. When `spaced`, the gap before the operator is skipped
-// first (skip_paren_gap): `(a b /* c */ - d)` and `(a b` then `- c`. `?.` and
-// `->` don't continue; neither does `=` in a parameter list (see below).
+// first (skip_paren_gap): `(a b /* c */ - d)` and `(a b` then `- c`.
+// `->` doesn't continue; neither does `=` in a parameter list (see below).
 // Neither do `.`, `?` and `<` right after the name, which the callers' other
 // branches read. A gap past the step budget is the default reading, false.
 static bool paren_argument_continues(TSLexer *lexer, bool spaced) {
@@ -509,6 +547,12 @@ static bool paren_argument_continues(TSLexer *lexer, bool spaced) {
     }
     if (spaced && c == '<') {
         return true;
+    }
+    // `(a b` then `.c()`, but not `(String ...args)`
+    if (spaced && c == '.') {
+        lexer->advance(lexer, false);
+        return is_ident_start(lexer->lookahead) || lexer->lookahead == '@'
+            || lexer->lookahead == '&';
     }
     if (c == '-' || c == '=' || c == '!' || c == '/' || (spaced && c == '?')) {
         lexer->advance(lexer, false);
@@ -542,7 +586,7 @@ static bool paren_argument_continues(TSLexer *lexer, bool spaced) {
                 return !(len == 6 && memcmp(word, "throws", 6) == 0);
             case '!': return n == '=' || n == 'i';
             case '/': return n != '/' && n != '*';
-            default: return n != '.';
+            default: return true; // `?`
         }
     }
     // `(a b in l)` and `(a b as int)` are `a(b in l)` and `a(b as int)` in
@@ -1010,6 +1054,19 @@ bool tree_sitter_groovy_external_scanner_scan(
                 advance(lexer);
                 ok = is_ident_start(lexer->lookahead);
             }
+        } else if (is_ident_start(c)) {
+            // `a<b>f(1, c)`: two comparisons, since no parameter list starts
+            // with a number or a string. Any other name is left to the grammar.
+            while (is_ident_part(lexer->lookahead)) {
+                advance(lexer);
+            }
+            if (lexer->lookahead == '(') {
+                advance(lexer);
+                c = lexer->lookahead;
+                if ((c >= '0' && c <= '9') || c == '\'' || c == '"') {
+                    goto not_type;
+                }
+            }
         }
         if (!ok) {
             return false;
@@ -1355,40 +1412,27 @@ bool tree_sitter_groovy_external_scanner_scan(
             // Otherwise it is the name argument that ends a statement (`a.b key`),
             // given here as the zero-width `_command_name_start` before the name,
             // since the lexer has looked past the end of `_command_name_argument`.
-            // Spaces and a line comment may come before the line break. A variable
+            // Spaces and comments may come before the line break and after it. A variable
             // named `as` or `in` has no such zero-width token.
             bool keyword = valid_symbols[COMMAND_KEYWORD_ARGUMENT] && len == 2
                 && (memcmp(word, "as", 2) == 0 || memcmp(word, "in", 2) == 0);
-            bool before = !keyword && (lexer->lookahead == ' ' || lexer->lookahead == '\t'
-                || lexer->lookahead == '/');
-            if (before) {
-                while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-                    advance(lexer);
-                }
-                if (lexer->lookahead == '/') {
-                    advance(lexer);
-                    if (lexer->lookahead == '*') {
-                        // a block comment ends a statement here, as in
-                        // finish_command_named_key
-                        lexer->result_symbol = COMMAND_NAME_START;
-                        return valid_symbols[COMMAND_NAME_START] && is_name_argument(word, len);
-                    }
-                    if (lexer->lookahead != '/') {
-                        return false;
-                    }
-                    while (!lexer->eof(lexer) && lexer->lookahead != '\n'
-                           && lexer->lookahead != '\r') {
-                        advance(lexer);
-                    }
-                }
+            bool before = !keyword && (lexer->lookahead == ' ' || lexer->lookahead == '\t');
+            while (before && (lexer->lookahead == ' ' || lexer->lookahead == '\t')) {
+                advance(lexer);
             }
-            if (lexer->lookahead == '\n' || lexer->lookahead == '\r') {
-                while (is_whitespace(lexer->lookahead)) {
-                    advance(lexer);
+            if (!keyword && (lexer->lookahead == '\n' || lexer->lookahead == '\r'
+                             || lexer->lookahead == '/')) {
+                bool broke = false;
+                enum ParenGap gap = skip_comment_gap(lexer, &broke);
+                if (!broke) {
+                    // a comment ends the statement; any other `/` divides
+                    lexer->result_symbol = COMMAND_NAME_START;
+                    return gap != GAP_SLASH && valid_symbols[COMMAND_NAME_START]
+                        && is_name_argument(word, len);
                 }
                 // `(a b` then `- c` is `a(b - c)`: in parentheses the line
                 // break is a gap (see paren_argument_continues).
-                int32_t n = lexer->lookahead;
+                int32_t n = gap == GAP_END ? lexer->lookahead : 0;
                 bool paren = valid_symbols[PAREN_COMMAND_START] && is_name_argument(word, len);
                 if (paren && n != '?' && n != '*' && n != '.') {
                     // A miss has read past the operator, so only the name is left.

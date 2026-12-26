@@ -768,7 +768,7 @@ module.exports = grammar({
     // receiver's one cast argument. Elsewhere the line reads as two
     // statements, `render` and `result as JSON`; prec.dynamic keeps that
     // reading wherever both parse, so only the `else` decides.
-    _bare_cast_command: $ => prec.dynamic(-1, seq(
+    _bare_cast_command: $ => prec.dynamic(-3, seq(
       field('receiver', $.identifier),
       field('argument', alias($._bare_cast_argument, $.cast_expression)),
     )),
@@ -1511,7 +1511,7 @@ module.exports = grammar({
           ),
         ),
       ),
-      prec.dynamic(-3, seq(
+      prec.dynamic(-5, seq(
         ...memberModifiers($),
         optional(field('type_parameters', $.method_type_parameters)),
         field('return_type', $._type),
@@ -1826,7 +1826,7 @@ module.exports = grammar({
       // loses to any other reading: `a.b` and then `bar = 1` on the next
       // line are two statements, though the parser split at the `.` before
       // it saw the line break.
-      prec.dynamic(-3, seq(
+      prec.dynamic(-5, seq(
         optional('final'),
         field('type', $._type),
         $._line_break,
@@ -2098,10 +2098,15 @@ module.exports = grammar({
       field('body', choice($.block, $._statement)),
     ),
 
-    expression_statement: $ => choice(
+    // prec.dynamic: `void f() { }` is one method, not `void` and then a call, and
+    // `foo bar(1), 2` one call, not `foo` and then another: statements need no
+    // separator in this grammar. Where both readings reach the end, the one with fewer
+    // expression statements wins; without a score the shape of the tree
+    // decided, which a comment before it changed.
+    expression_statement: $ => prec.dynamic(-1, choice(
       $._expression,
       alias($._static_assignment, $.assignment_expression),
-    ),
+    )),
 
     // §3.2 PRIMARY — minimal alternative set for now. Every primary
     // expression form from §3.2 / §5 will land in this choice over
@@ -2480,7 +2485,7 @@ module.exports = grammar({
       // A `(` value on the next line is a cast only on a path that loses
       // to any other reading: `v = (b)` and then `(a + b).c()` are two
       // statements.
-      prec.dynamic(-3, seq(
+      prec.dynamic(-5, seq(
         '(',
         repeat($.annotation),
         field('type', $._type),
