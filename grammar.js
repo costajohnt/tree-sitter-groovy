@@ -1238,11 +1238,13 @@ module.exports = grammar({
       '}',
     ),
 
-    _untyped_abstract_method: $ => seq(
+    // prec.dynamic: `@A String f()` is one method, not a field `String` and
+    // then `f()`.
+    _untyped_abstract_method: $ => prec.dynamic(-1, seq(
       field('name', $.identifier),
       field('parameters', $.formal_parameters),
       optional($.throws_clause),
-    ),
+    )),
 
     // §4 / §5.14 — generic type parameter list on a class /
     // interface / trait / method declaration. After the declared name
@@ -1783,14 +1785,15 @@ module.exports = grammar({
         repeat(seq(',', $.variable_declarator)),
       ),
       // A generic or array type can't start a command call, so a declarator
-      // after one needs no value: `List<String> names`, `byte[] body`.
-      prec.dynamic(1, seq(
+      // after one needs no value: `List<String> names`, `byte[] body`. No score, so
+      // that `byte[] f(x) { }` stays a method, not this and then `(x) { }`.
+      seq(
         optional('final'),
         field('type', choice($.generic_type, $.array_type)),
         alias($._bare_declarator, $.variable_declarator),
         // a later one may take a value: `List<String> a, b = null`
         repeat(seq(',', $.variable_declarator)),
-      )),
+      ),
       // prec.dynamic: `String t = z` is one declaration, not `String` and
       // `t = z` (statements need no separator in this grammar).
       // A later declarator may go without a value: `Object a = f(), b`.
