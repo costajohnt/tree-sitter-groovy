@@ -1,0 +1,26 @@
+name: groovyfmt base
+
+# groovyfmt vendors its parser from this branch, and ci.yml runs only for main. The corpus
+# tests against the committed parser: `tree-sitter generate` needs more memory than a hosted
+# runner has, so a parser.c older than grammar.js is not caught here unless a test shows it.
+on:
+  push:
+    branches: [groovyfmt-base, "fix/groovyfmt-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: cli
+        run: echo "ref=v$(jq -er '.packages["node_modules/tree-sitter-cli"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+      - uses: tree-sitter/setup-action/cli@49f8c1f20b60102eae8c033bb7c7f6cd056f6086 # v2
+        with:
+          tree-sitter-ref: ${{ steps.cli.outputs.ref }}
+      - run: tree-sitter test
