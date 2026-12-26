@@ -640,8 +640,12 @@ module.exports = grammar({
       // In a class body the same shape is a constructor.
       alias($._script_untyped_method, $.method_declaration),
       $.labeled_statement,
-      $.command_chain,
+      $._command_statement,
     ),
+
+    // Scored as an expression_statement: `p++` and then `Map<S, O> r = x` aren't
+    // the one call `p(++Map < S, O > r = x)`.
+    _command_statement: $ => prec.dynamic(-2, $.command_chain),
 
     // prec: after modifiers, a name and `(` start this, never a declarator.
     // An annotation stands in for a modifier: `@CompileStatic foo(x) { }`.
@@ -3169,7 +3173,7 @@ module.exports = grammar({
     // where a declaration may start, the scanner takes that `(` for a lambda's
     // (`_command_lambda_open`, as in `File f = d () -> 1`), but Groovy 2.4, 3 and 4
     // read the closure's parameter. prec.dynamic: it outweighs that reading.
-    _closure_default_call: $ => prec.dynamic(3, seq(
+    _closure_default_call: $ => prec.dynamic(6, seq(
       field('function', choice($.identifier, $.field_access)),
       field('arguments', alias($._closure_default_arguments, $.argument_list)),
     )),
