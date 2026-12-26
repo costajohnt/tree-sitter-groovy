@@ -3103,7 +3103,8 @@ module.exports = grammar({
     // parameter 1, and the declaration's reading has defaults only before a `,`.
     closure_parameters: $ => seq(
       optional(seq(
-        repeat(prec.dynamic(2, seq($.closure_parameter, ','))),
+        // outweighs a default's -12: `{ Map m = [:], Closure c ->`
+        repeat(prec.dynamic(17, seq($.closure_parameter, ','))),
         choice(
           $.closure_parameter,
           alias($._closure_parameter_name_default, $.closure_parameter),
