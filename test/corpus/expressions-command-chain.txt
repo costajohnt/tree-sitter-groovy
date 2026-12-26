@@ -2186,3 +2186,64 @@ if (c) o.f else // why
       (method_invocation
         function: (identifier)
         arguments: (argument_list)))))
+
+==================
+Comments between a command call argument and its next line
+==================
+
+x.url y /* a */
+    .z()
+x.url y // a
+    // b
+    .z()
+if (x.y n // c
+    .d()) e()
+foo { a b /* c */ }
+
+---
+
+(source_file
+  (command_chain
+    receiver: (field_access
+      object: (identifier)
+      field: (identifier))
+    argument: (method_invocation
+      function: (field_access
+        object: (identifier)
+        (block_comment)
+        field: (identifier))
+      arguments: (argument_list)))
+  (command_chain
+    receiver: (field_access
+      object: (identifier)
+      field: (identifier))
+    argument: (method_invocation
+      function: (field_access
+        object: (identifier)
+        (line_comment)
+        (line_comment)
+        field: (identifier))
+      arguments: (argument_list)))
+  (if_statement
+    condition: (command_chain
+      receiver: (field_access
+        object: (identifier)
+        field: (identifier))
+      argument: (method_invocation
+        function: (field_access
+          object: (identifier)
+          (line_comment)
+          field: (identifier))
+        arguments: (argument_list)))
+    consequence: (expression_statement
+      (method_invocation
+        function: (identifier)
+        arguments: (argument_list))))
+  (expression_statement
+    (method_invocation
+      function: (identifier)
+      closure: (closure
+        (command_chain
+          receiver: (identifier)
+          argument: (identifier))
+        (block_comment)))))

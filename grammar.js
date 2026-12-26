@@ -154,7 +154,7 @@ function methodNameToBody($) {
       optional($.throws_clause),
       field('body', $.block),
     ),
-    prec.dynamic(-3, seq(
+    prec.dynamic(-6, seq(
       field('name', $._method_name),
       field('parameters', $.formal_parameters),
       optional($.throws_clause),
@@ -769,7 +769,7 @@ module.exports = grammar({
     // receiver's one cast argument. Elsewhere the line reads as two
     // statements, `render` and `result as JSON`; prec.dynamic keeps that
     // reading wherever both parse, so only the `else` decides.
-    _bare_cast_command: $ => prec.dynamic(-3, seq(
+    _bare_cast_command: $ => prec.dynamic(-6, seq(
       field('receiver', $.identifier),
       field('argument', alias($._bare_cast_argument, $.cast_expression)),
     )),
@@ -1241,7 +1241,7 @@ module.exports = grammar({
 
     // prec.dynamic: `@A String f()` is one method, not a field `String` and
     // then `f()`.
-    _untyped_abstract_method: $ => prec.dynamic(-3, seq(
+    _untyped_abstract_method: $ => prec.dynamic(-6, seq(
       field('name', $.identifier),
       field('parameters', $.formal_parameters),
       optional($.throws_clause),
@@ -1514,7 +1514,7 @@ module.exports = grammar({
           ),
         ),
       ),
-      prec.dynamic(-5, seq(
+      prec.dynamic(-8, seq(
         ...memberModifiers($),
         optional(field('type_parameters', $.method_type_parameters)),
         field('return_type', $._type),
@@ -1786,15 +1786,14 @@ module.exports = grammar({
         repeat(seq(',', $.variable_declarator)),
       ),
       // A generic or array type can't start a command call, so a declarator
-      // after one needs no value: `List<String> names`, `byte[] body`. No score, so
-      // that `byte[] f(x) { }` stays a method, not this and then `(x) { }`.
-      seq(
+      // after one needs no value: `List<String> names`, `byte[] body`.
+      prec.dynamic(1, seq(
         optional('final'),
         field('type', choice($.generic_type, $.array_type)),
         alias($._bare_declarator, $.variable_declarator),
         // a later one may take a value: `List<String> a, b = null`
         repeat(seq(',', $.variable_declarator)),
-      ),
+      )),
       // prec.dynamic: `String t = z` is one declaration, not `String` and
       // `t = z` (statements need no separator in this grammar).
       // A later declarator may go without a value: `Object a = f(), b`.
@@ -1830,7 +1829,7 @@ module.exports = grammar({
       // loses to any other reading: `a.b` and then `bar = 1` on the next
       // line are two statements, though the parser split at the `.` before
       // it saw the line break.
-      prec.dynamic(-5, seq(
+      prec.dynamic(-8, seq(
         optional('final'),
         field('type', $._type),
         $._line_break,
@@ -2106,8 +2105,9 @@ module.exports = grammar({
     // `foo bar(1), 2` one call, not `foo` and then another: statements need no
     // separator in this grammar. Where both readings reach the end, the one with fewer
     // expression statements wins; without a score the shape of the tree
-    // decided, which a comment before it changed.
-    expression_statement: $ => prec.dynamic(-1, choice(
+    // decided, which a comment before it changed. -2 outweighs the 1 of a
+    // declaration: `byte[] f(x) { }` is a method, not `byte[] f` and `(x) { }`.
+    expression_statement: $ => prec.dynamic(-2, choice(
       $._expression,
       alias($._static_assignment, $.assignment_expression),
     )),
@@ -2489,7 +2489,7 @@ module.exports = grammar({
       // A `(` value on the next line is a cast only on a path that loses
       // to any other reading: `v = (b)` and then `(a + b).c()` are two
       // statements.
-      prec.dynamic(-5, seq(
+      prec.dynamic(-8, seq(
         '(',
         repeat($.annotation),
         field('type', $._type),
