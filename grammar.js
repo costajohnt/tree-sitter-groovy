@@ -3155,7 +3155,9 @@ module.exports = grammar({
         field('type', choice($._type, $.varargs_type)),
         field('name', alias('in', $.identifier)),
       )),
-      prec.dynamic(-1, seq(
+      // It loses to a lambda as the assigned value: `if (c) { x = (T v) -> v }` holds an
+      // assignment, not a closure with the default `(T v)`.
+      prec.dynamic(-12, seq(
         optional('final'),
         optional(choice('def', field('type', choice($._type, $.varargs_type)))),
         field('name', choice($.identifier, alias('as', $.identifier))),
@@ -3171,7 +3173,7 @@ module.exports = grammar({
     // where a declaration may start, the scanner takes that `(` for a lambda's
     // (`_command_lambda_open`, as in `File f = d () -> 1`), but Groovy 2.4, 3 and 4
     // read the closure's parameter. prec.dynamic: it outweighs that reading.
-    _closure_default_call: $ => prec.dynamic(6, seq(
+    _closure_default_call: $ => prec.dynamic(17, seq(
       field('function', choice($.identifier, $.field_access)),
       field('arguments', alias($._closure_default_arguments, $.argument_list)),
     )),
