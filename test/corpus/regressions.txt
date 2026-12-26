@@ -1,12 +1,3 @@
-; Per-issue regression corpus per SPECIFICATION.md §8.2. Every
-; closed bug from the source-grammar projects gets one pinned
-; S-expression here so a future grammar edit that breaks the
-; closure surfaces as a single localised test failure.
-;
-; Cross-reference notes:
-; - The murtaza64 #5 (juxt_function_call) anchor is pending: it
-;   requires command-chain support which is not yet implemented.
-
 ==================
 murtaza64 #16 empty groovydoc and block comment
 ==================
@@ -23,13 +14,19 @@ def c = 3
 (source_file
   (groovydoc_comment)
   (local_variable_declaration
-    (variable_declarator name: (identifier) value: (number_literal)))
+    (variable_declarator
+      name: (identifier)
+      value: (number_literal)))
   (groovydoc_comment)
   (local_variable_declaration
-    (variable_declarator name: (identifier) value: (number_literal)))
+    (variable_declarator
+      name: (identifier)
+      value: (number_literal)))
   (block_comment)
   (local_variable_declaration
-    (variable_declarator name: (identifier) value: (number_literal))))
+    (variable_declarator
+      name: (identifier)
+      value: (number_literal))))
 
 ==================
 murtaza64 #22 multi-assignment
@@ -41,8 +38,10 @@ def (a, b) = [1, 2]
 
 (source_file
   (multi_assignment_declaration
-    (variable_declarator name: (identifier))
-    (variable_declarator name: (identifier))
+    (variable_declarator
+      name: (identifier))
+    (variable_declarator
+      name: (identifier))
     value: (list_literal
       (number_literal)
       (number_literal))))
@@ -67,13 +66,17 @@ def toS(c) {
   (enum_declaration
     name: (identifier)
     body: (enum_body
-      (enum_constant name: (identifier))
-      (enum_constant name: (identifier))
-      (enum_constant name: (identifier))))
+      (enum_constant
+        name: (identifier))
+      (enum_constant
+        name: (identifier))
+      (enum_constant
+        name: (identifier))))
   (method_declaration
     name: (identifier)
     parameters: (formal_parameters
-      (formal_parameter name: (identifier)))
+      (formal_parameter
+        name: (identifier)))
     body: (block
       (expression_statement
         (switch_expression
@@ -83,17 +86,20 @@ def toS(c) {
               value: (field_access
                 object: (identifier)
                 field: (identifier))
-              body: (expression_statement (string_literal)))
+              body: (expression_statement
+                (string_literal)))
             (switch_arrow_case
               value: (field_access
                 object: (identifier)
                 field: (identifier))
-              body: (expression_statement (string_literal)))
+              body: (expression_statement
+                (string_literal)))
             (switch_arrow_case
               value: (field_access
                 object: (identifier)
                 field: (identifier))
-              body: (expression_statement (string_literal)))))))))
+              body: (expression_statement
+                (string_literal)))))))))
 
 ==================
 murtaza64 #37 pipeline followed by definition
@@ -141,7 +147,8 @@ try {
         (expression_statement
           (method_invocation
             function: (identifier)
-            arguments: (argument_list (identifier))))))))
+            arguments: (argument_list
+              (identifier))))))))
 
 ==================
 dekobon 246 elvis as elvis_expression not ternary
@@ -157,9 +164,12 @@ def pick(a, b, c) {
   (method_declaration
     name: (identifier)
     parameters: (formal_parameters
-      (formal_parameter name: (identifier))
-      (formal_parameter name: (identifier))
-      (formal_parameter name: (identifier)))
+      (formal_parameter
+        name: (identifier))
+      (formal_parameter
+        name: (identifier))
+      (formal_parameter
+        name: (identifier)))
     body: (block
       (return_statement
         (elvis_expression
@@ -188,7 +198,9 @@ trait Greeter {
         name: (identifier)
         parameters: (formal_parameters)
         body: (block
-          (expression_statement (string_literal (string_fragment))))))))
+          (expression_statement
+            (string_literal
+              (string_fragment))))))))
 
 ==================
 dekobon 247 exclusive range
@@ -208,7 +220,8 @@ for (i in 0..<n) { f(i) }
       (expression_statement
         (method_invocation
           function: (identifier)
-          arguments: (argument_list (identifier)))))))
+          arguments: (argument_list
+            (identifier)))))))
 
 ==================
 dekobon 20 top-level typed method with semicolon body
@@ -2481,3 +2494,263 @@ if (c) {
             body: (method_invocation
               function: (identifier)
               arguments: (argument_list))))))))
+
+==================
+A block that starts with a variable set to a lambda
+==================
+
+if (k) {
+    F<A, B> f = a -> a.b()
+    b(f)
+}
+g = x -> {
+    F f = a -> a.b()
+    b(f)
+}
+
+---
+
+(source_file
+  (if_statement
+    (identifier)
+    (block
+      (local_variable_declaration
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (type_identifier)
+            (type_identifier)))
+        (identifier)
+        (lambda_expression
+          (formal_parameter)
+          (method_invocation
+            (field_access
+              (identifier)
+              (identifier))
+            (argument_list))))
+      (expression_statement
+        (method_invocation
+          (identifier)
+          (argument_list
+            (identifier))))))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (lambda_expression
+        (formal_parameter)
+        (block
+          (local_variable_declaration
+            (type_identifier)
+            (identifier)
+            (lambda_expression
+              (formal_parameter)
+              (method_invocation
+                (field_access
+                  (identifier)
+                  (identifier))
+                (argument_list))))
+          (expression_statement
+            (method_invocation
+              (identifier)
+              (argument_list
+                (identifier)))))))))
+
+==================
+A value in parentheses before a line that starts with a bracket or an operator
+==================
+
+String x = (a)
+[k: x]
+x = (a)
+!x
+x = (a)
+~x
+x = a
+!= b
+if (a) return
+[1].each { b }
+
+---
+
+(source_file
+  (local_variable_declaration
+    (type_identifier)
+    (identifier)
+    (parenthesized_expression
+      (identifier)))
+  (expression_statement
+    (map_literal
+      (map_entry
+        (identifier)
+        (identifier))))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (parenthesized_expression
+        (identifier))))
+  (expression_statement
+    (unary_expression
+      (identifier)))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (parenthesized_expression
+        (identifier))))
+  (expression_statement
+    (unary_expression
+      (identifier)))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (binary_expression
+        (identifier)
+        (identifier))))
+  (if_statement
+    (identifier)
+    (return_statement))
+  (expression_statement
+    (method_invocation
+      (field_access
+        (list_literal
+          (number_literal))
+        (identifier))
+      (closure
+        (expression_statement
+          (identifier))))))
+
+==================
+Two names and then a name in parentheses
+==================
+
+def k() {
+    println x
+    (a)
+}
+
+---
+
+(source_file
+  (method_declaration
+    (identifier)
+    (formal_parameters)
+    (block
+      (expression_statement
+        (identifier))
+      (expression_statement
+        (identifier))
+      (expression_statement
+        (parenthesized_expression
+          (identifier))))))
+
+==================
+A division on the next line in a parenthesized command
+==================
+
+if (a b
+    / c) { z() }
+
+---
+
+(source_file
+  (if_statement
+    (command_chain
+      (identifier)
+      (binary_expression
+        (identifier)
+        (identifier)))
+    (block
+      (expression_statement
+        (method_invocation
+          (identifier)
+          (argument_list))))))
+
+==================
+A closure parameter with a call as its default before a command
+==================
+
+k { T f = b() ->
+    println f
+}
+
+---
+
+(source_file
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (type_identifier)
+          (identifier)
+          (method_invocation
+            (identifier)
+            (argument_list))))
+      (expression_statement
+        (identifier))
+      (expression_statement
+        (identifier)))))
+
+==================
+A postfix increment before a method with a generic return type
+==================
+
+p++
+Map<A, B> f(x) { x }
+
+---
+
+(source_file
+  (expression_statement
+    (update_expression
+      (identifier)))
+  (method_declaration
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (type_identifier)
+        (type_identifier)))
+    (identifier)
+    (formal_parameters
+      (formal_parameter
+        (identifier)))
+    (block
+      (expression_statement
+        (identifier)))))
+
+==================
+An annotated def method with a return type after a comment
+==================
+
+class A {
+    int a() { 1 }
+    // helper
+    @Test
+    def void f() { b() }
+}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (class_body
+      (method_declaration
+        (type_identifier)
+        (identifier)
+        (formal_parameters)
+        (block
+          (expression_statement
+            (number_literal))))
+      (line_comment)
+      (method_declaration
+        (annotation
+          (qualified_name
+            (identifier)))
+        (type_identifier)
+        (identifier)
+        (formal_parameters)
+        (block
+          (expression_statement
+            (method_invocation
+              (identifier)
+              (argument_list))))))))
