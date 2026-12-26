@@ -2116,17 +2116,18 @@ else g()
     argument: (named_argument
       key: (identifier)
       value: (number_literal)))
-  (method_invocation
-    function: (field_access
-      object: (identifier)
-      field: (identifier))
-    arguments: (closure
-      parameters: (closure_parameters
-        (closure_parameter
-          name: (identifier)))
-      body: (command_chain
-        receiver: (identifier)
-        argument: (identifier))))
+  (expression_statement
+    (method_invocation
+      function: (field_access
+        object: (identifier)
+        field: (identifier))
+      closure: (closure
+        (closure_parameters
+          (closure_parameter
+            name: (identifier)))
+        (command_chain
+          receiver: (identifier)
+          argument: (identifier)))))
   (if_statement
     condition: (identifier)
     consequence: (command_chain
@@ -2136,9 +2137,10 @@ else g()
       argument: (binary_expression
         left: (identifier)
         right: (identifier)))
-    alternative: (method_invocation
-      function: (identifier)
-      arguments: (argument_list)))
+    alternative: (expression_statement
+      (method_invocation
+        function: (identifier)
+        arguments: (argument_list))))
   (if_statement
     condition: (identifier)
     consequence: (command_chain
@@ -2146,6 +2148,41 @@ else g()
         object: (identifier)
         field: (identifier))
       argument: (identifier))
-    alternative: (method_invocation
-      function: (identifier)
-      arguments: (argument_list))))
+    alternative: (expression_statement
+      (method_invocation
+        function: (identifier)
+        arguments: (argument_list)))))
+
+==================
+A field access before an else whose body is on the next line
+==================
+
+if (c) o.f else
+    g()
+if (c) o.f else // why
+    g()
+
+---
+
+(source_file
+  (if_statement
+    condition: (identifier)
+    consequence: (expression_statement
+      (field_access
+        object: (identifier)
+        field: (identifier)))
+    alternative: (expression_statement
+      (method_invocation
+        function: (identifier)
+        arguments: (argument_list))))
+  (if_statement
+    condition: (identifier)
+    consequence: (expression_statement
+      (field_access
+        object: (identifier)
+        field: (identifier)))
+    (line_comment)
+    alternative: (expression_statement
+      (method_invocation
+        function: (identifier)
+        arguments: (argument_list)))))

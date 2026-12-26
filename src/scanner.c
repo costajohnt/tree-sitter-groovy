@@ -116,11 +116,12 @@ static bool one_of(const char *word, unsigned len, const char *const *words, uns
 }
 
 // Whether a name may be a command call's one argument: not one of the
-// operators `as`, `in` and `instanceof`, nor `case` or `default`.
+// operators `as`, `in` and `instanceof`, nor `case`, `default` or `else`.
 static bool is_name_argument(const char *word, unsigned len) {
     return !((len == 2 && (memcmp(word, "as", 2) == 0 || memcmp(word, "in", 2) == 0))
         || (len == 10 && memcmp(word, "instanceof", 10) == 0)
         || (len == 4 && memcmp(word, "case", 4) == 0)
+        || (len == 4 && memcmp(word, "else", 4) == 0)
         || (len == 7 && memcmp(word, "default", 7) == 0));
 }
 
@@ -197,8 +198,7 @@ static bool finish_command_named_key(TSLexer *lexer, const bool *valid_symbols,
         lexer->mark_end(lexer);
     }
     // A closure's whole body, `{ x -> println x }`: the name and then `}`.
-    if (valid_symbols[CLOSURE_COMMAND_ARGUMENT] && is_name_argument(word, len)
-        && !(len == 4 && memcmp(word, "else", 4) == 0)) {
+    if (valid_symbols[CLOSURE_COMMAND_ARGUMENT] && is_name_argument(word, len)) {
         while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
             lexer->advance(lexer, false);
         }
@@ -214,8 +214,7 @@ static bool finish_command_named_key(TSLexer *lexer, const bool *valid_symbols,
     // `if (c) o.f a - b` then `else`: the name a binary operator follows, as
     // the first operand of a braceless if body's one command argument. None of
     // the tokens below starts with an operator, so a miss returns false.
-    if (valid_symbols[COMMAND_OPERAND] && is_name_argument(word, len)
-        && !(len == 4 && memcmp(word, "else", 4) == 0) && is_operator_char(n)) {
+    if (valid_symbols[COMMAND_OPERAND] && is_name_argument(word, len) && is_operator_char(n)) {
         if (!finish_command_operand(lexer)) {
             return false;
         }
@@ -298,7 +297,7 @@ static bool finish_closure_declaration(TSLexer *lexer, int32_t first, bool self)
     }
     char word[12];
     unsigned len = read_word(lexer, word, sizeof(word));
-    if (!is_name_argument(word, len) || (len == 4 && memcmp(word, "else", 4) == 0)) {
+    if (!is_name_argument(word, len)) {
         return false;
     }
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
