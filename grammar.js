@@ -1676,7 +1676,7 @@ module.exports = grammar({
     // variable named `record`.
     // prec.dynamic: with modifiers, `private static record R(…) { … }` can
     // also read as a method returning `record`; the record wins.
-    record_declaration: $ => prec.right(prec.dynamic(1, seq(
+    record_declaration: $ => prec.right(prec.dynamic(52, seq(
       repeat($.annotation),
       repeat(choice('public', 'protected', 'private', 'static')),
       alias($._record_keyword, 'record'),
@@ -3129,16 +3129,25 @@ module.exports = grammar({
     // the `->` after the name is the closure's, not a lambda's `g -> e`, as Groovy
     // reads it in any position. The prec on the name outranks the lambda's, and only
     // with `->` next, so `{ String e = g, f = h }` stays a declaration.
-    _closure_parameter_name_default: $ => seq(
-      optional('final'),
-      optional(choice('def', field('type', choice($._type, $.varargs_type)))),
-      field('name', $.identifier),
-      '=',
-      field('default', choice(
-        prec(PREC.ASSIGN + 1, $.identifier),
-        alias($._closure_default_binary, $.binary_expression),
-      )),
-    ),
+    // prec.dynamic: a lambda's body `{ T f = a -> b }` is a block with a declaration.
+    _closure_parameter_name_default: $ => {
+      const tail = [
+        field('name', $.identifier),
+        '=',
+        field('default', choice(
+          prec(PREC.ASSIGN + 1, $.identifier),
+          alias($._closure_default_binary, $.binary_expression),
+        )),
+      ];
+      return choice(
+        seq(optional('final'), optional('def'), ...tail),
+        prec.dynamic(-2, seq(
+          optional('final'),
+          field('type', choice($._type, $.varargs_type)),
+          ...tail,
+        )),
+      );
+    },
 
     // prec: in `{ x -> x }` the `x` is the closure's parameter, not the
     // parameter of a lambda in the closure body.
@@ -3205,7 +3214,7 @@ module.exports = grammar({
     // with a parameter, not a closure holding a lambda.
     // -6 outweighs what the closure's own body scores as statements: `{`, `x ->` and
     // `println x` on lines of their own (see expression_statement).
-    // -55 is the same for a block as the body, which scores 50 itself.
+    // -54 leaves a block as the body, which scores 50 itself, above a closure there.
     lambda_expression: $ => {
       const head = [
         field('parameters', choice(
@@ -3215,7 +3224,7 @@ module.exports = grammar({
         '->',
       ];
       return prec.right(PREC.ASSIGN, choice(
-        prec.dynamic(-55, seq(...head, field('body', $.block))),
+        prec.dynamic(-54, seq(...head, field('body', $.block))),
         // The body may be a command call: `v -> println v` (Groovy 3+).
         prec.dynamic(-6, seq(...head, field('body', $._value))),
       ));
