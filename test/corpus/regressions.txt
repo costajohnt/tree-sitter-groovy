@@ -2258,3 +2258,28 @@ def g(a) {
               (string_fragment))
             field: (identifier))
           arguments: (argument_list))))))
+
+================================================================================
+A field named sealed before a member with a modifier (groovyfmt #312)
+================================================================================
+
+class A {
+    private boolean sealed
+
+    private A() { }
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (class_declaration
+    name: (identifier)
+    body: (class_body
+      (field_declaration
+        type: (type_identifier)
+        (variable_declarator
+          name: (identifier)))
+      (constructor_declaration
+        name: (identifier)
+        parameters: (formal_parameters)
+        body: (block)))))
