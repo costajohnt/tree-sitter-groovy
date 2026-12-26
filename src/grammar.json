@@ -3939,37 +3939,41 @@
       ]
     },
     "_untyped_abstract_method": {
-      "type": "SEQ",
-      "members": [
-        {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
-          }
-        },
-        {
-          "type": "FIELD",
-          "name": "parameters",
-          "content": {
-            "type": "SYMBOL",
-            "name": "formal_parameters"
-          }
-        },
-        {
-          "type": "CHOICE",
-          "members": [
-            {
+      "type": "PREC_DYNAMIC",
+      "value": -3,
+      "content": {
+        "type": "SEQ",
+        "members": [
+          {
+            "type": "FIELD",
+            "name": "name",
+            "content": {
               "type": "SYMBOL",
-              "name": "throws_clause"
-            },
-            {
-              "type": "BLANK"
+              "name": "identifier"
             }
-          ]
-        }
-      ]
+          },
+          {
+            "type": "FIELD",
+            "name": "parameters",
+            "content": {
+              "type": "SYMBOL",
+              "name": "formal_parameters"
+            }
+          },
+          {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "SYMBOL",
+                "name": "throws_clause"
+              },
+              {
+                "type": "BLANK"
+              }
+            ]
+          }
+        ]
+      }
     },
     "type_parameters": {
       "type": "SEQ",
@@ -5155,7 +5159,7 @@
                           },
                           {
                             "type": "PREC_DYNAMIC",
-                            "value": -1,
+                            "value": -3,
                             "content": {
                               "type": "SEQ",
                               "members": [
@@ -5263,7 +5267,7 @@
                           },
                           {
                             "type": "PREC_DYNAMIC",
-                            "value": -1,
+                            "value": -3,
                             "content": {
                               "type": "SEQ",
                               "members": [
@@ -5427,7 +5431,7 @@
                     },
                     {
                       "type": "PREC_DYNAMIC",
-                      "value": -1,
+                      "value": -3,
                       "content": {
                         "type": "SEQ",
                         "members": [
@@ -5683,7 +5687,7 @@
               },
               {
                 "type": "PREC_DYNAMIC",
-                "value": -1,
+                "value": -3,
                 "content": {
                   "type": "SEQ",
                   "members": [
@@ -6953,67 +6957,63 @@
             ]
           },
           {
-            "type": "PREC_DYNAMIC",
-            "value": 1,
-            "content": {
-              "type": "SEQ",
-              "members": [
-                {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "STRING",
+                    "value": "final"
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              },
+              {
+                "type": "FIELD",
+                "name": "type",
+                "content": {
                   "type": "CHOICE",
                   "members": [
                     {
-                      "type": "STRING",
-                      "value": "final"
+                      "type": "SYMBOL",
+                      "name": "generic_type"
                     },
                     {
-                      "type": "BLANK"
+                      "type": "SYMBOL",
+                      "name": "array_type"
                     }
                   ]
-                },
-                {
-                  "type": "FIELD",
-                  "name": "type",
-                  "content": {
-                    "type": "CHOICE",
-                    "members": [
-                      {
-                        "type": "SYMBOL",
-                        "name": "generic_type"
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "array_type"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "type": "ALIAS",
-                  "content": {
-                    "type": "SYMBOL",
-                    "name": "_bare_declarator"
-                  },
-                  "named": true,
-                  "value": "variable_declarator"
-                },
-                {
-                  "type": "REPEAT",
-                  "content": {
-                    "type": "SEQ",
-                    "members": [
-                      {
-                        "type": "STRING",
-                        "value": ","
-                      },
-                      {
-                        "type": "SYMBOL",
-                        "name": "variable_declarator"
-                      }
-                    ]
-                  }
                 }
-              ]
-            }
+              },
+              {
+                "type": "ALIAS",
+                "content": {
+                  "type": "SYMBOL",
+                  "name": "_bare_declarator"
+                },
+                "named": true,
+                "value": "variable_declarator"
+              },
+              {
+                "type": "REPEAT",
+                "content": {
+                  "type": "SEQ",
+                  "members": [
+                    {
+                      "type": "STRING",
+                      "value": ","
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "variable_declarator"
+                    }
+                  ]
+                }
+              }
+            ]
           },
           {
             "type": "PREC_DYNAMIC",

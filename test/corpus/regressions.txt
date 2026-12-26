@@ -2283,3 +2283,114 @@ class A {
         name: (identifier)
         parameters: (formal_parameters)
         body: (block)))))
+
+==================
+A comment does not split the statement after it
+==================
+
+a() // c
+void f() { }
+a() // c
+byte[] g() { }
+a() // c
+foo bar('x'), 'y'
+a() // c
+foo bar(x)
+
+---
+
+(source_file
+  (expression_statement
+    (method_invocation
+      function: (identifier)
+      arguments: (argument_list)))
+  (line_comment)
+  (method_declaration
+    return_type: (type_identifier)
+    name: (identifier)
+    parameters: (formal_parameters)
+    body: (block))
+  (expression_statement
+    (method_invocation
+      function: (identifier)
+      arguments: (argument_list)))
+  (line_comment)
+  (method_declaration
+    return_type: (array_type
+      (type_identifier))
+    name: (identifier)
+    parameters: (formal_parameters)
+    body: (block))
+  (expression_statement
+    (method_invocation
+      function: (identifier)
+      arguments: (argument_list)))
+  (line_comment)
+  (command_chain
+    receiver: (identifier)
+    argument: (method_invocation
+      function: (identifier)
+      arguments: (argument_list
+        (string_literal
+          (string_fragment))))
+    argument: (string_literal
+      (string_fragment)))
+  (expression_statement
+    (method_invocation
+      function: (identifier)
+      arguments: (argument_list)))
+  (line_comment)
+  (expression_statement
+    (identifier))
+  (expression_statement
+    (method_invocation
+      function: (identifier)
+      arguments: (argument_list
+        (identifier)))))
+
+==================
+A comment does not split an annotated interface method after it
+==================
+
+interface A {
+    String f() // c
+    @N String g()
+}
+
+---
+
+(source_file
+  (interface_declaration
+    name: (identifier)
+    body: (class_body
+      (method_declaration
+        return_type: (type_identifier)
+        name: (identifier)
+        parameters: (formal_parameters))
+      (line_comment)
+      (method_declaration
+        (annotation
+          name: (identifier))
+        return_type: (type_identifier)
+        name: (identifier)
+        parameters: (formal_parameters)))))
+
+==================
+An array variable named in, before a line with a type and a name
+==================
+
+A[] in
+int n
+
+---
+
+(source_file
+  (local_variable_declaration
+    type: (array_type
+      (type_identifier))
+    (variable_declarator
+      name: (identifier)))
+  (expression_statement
+    (identifier))
+  (expression_statement
+    (identifier)))
