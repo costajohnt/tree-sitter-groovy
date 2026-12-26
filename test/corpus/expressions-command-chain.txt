@@ -2239,11 +2239,10 @@ foo { a b /* c */ }
       (method_invocation
         function: (identifier)
         arguments: (argument_list))))
-  (expression_statement
-    (method_invocation
-      function: (identifier)
-      closure: (closure
-        (command_chain
-          receiver: (identifier)
-          argument: (identifier))
-        (block_comment)))))
+  (command_chain
+    receiver: (identifier)
+    argument: (closure
+      (command_chain
+        receiver: (identifier)
+        argument: (identifier))
+      (block_comment))))

@@ -2331,10 +2331,8 @@ foo bar(x)
     argument: (method_invocation
       function: (identifier)
       arguments: (argument_list
-        (string_literal
-          (string_fragment))))
-    argument: (string_literal
-      (string_fragment)))
+        (string_literal)))
+    argument: (string_literal))
   (expression_statement
     (method_invocation
       function: (identifier)
@@ -2370,7 +2368,8 @@ interface A {
       (line_comment)
       (method_declaration
         (annotation
-          name: (identifier))
+          name: (qualified_name
+            (identifier)))
         return_type: (type_identifier)
         name: (identifier)
         parameters: (formal_parameters)))))
@@ -2394,3 +2393,25 @@ int n
     (identifier))
   (expression_statement
     (identifier)))
+
+==================
+A postfix increment before a line with a generic type
+==================
+
+p++
+Map<S, O> r = 1
+
+---
+
+(source_file
+  (expression_statement
+    (update_expression
+      operand: (identifier)))
+  (local_variable_declaration
+    type: (generic_type
+      base: (type_identifier)
+      arguments: (type_arguments
+        (type_identifier)
+        (type_identifier)))
+    name: (identifier)
+    value: (number_literal)))
