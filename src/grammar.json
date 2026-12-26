@@ -15431,7 +15431,7 @@
         },
         {
           "type": "PREC_DYNAMIC",
-          "value": -1,
+          "value": -12,
           "content": {
             "type": "SEQ",
             "members": [
@@ -15536,7 +15536,7 @@
     },
     "_closure_default_call": {
       "type": "PREC_DYNAMIC",
-      "value": 6,
+      "value": 17,
       "content": {
         "type": "SEQ",
         "members": [
