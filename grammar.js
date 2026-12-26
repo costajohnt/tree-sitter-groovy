@@ -640,12 +640,8 @@ module.exports = grammar({
       // In a class body the same shape is a constructor.
       alias($._script_untyped_method, $.method_declaration),
       $.labeled_statement,
-      $._command_statement,
+      $.command_chain,
     ),
-
-    // Scored as an expression_statement: `p++` and then `Map<S, O> r = x` aren't
-    // the one call `p(++Map < S, O > r = x)`.
-    _command_statement: $ => prec.dynamic(-2, $.command_chain),
 
     // prec: after modifiers, a name and `(` start this, never a declarator.
     // An annotation stands in for a modifier: `@CompileStatic foo(x) { }`.
@@ -682,7 +678,9 @@ module.exports = grammar({
     // it (`bind Foo, Bar`), because `foo bar` alone is two statements or a
     // declaration. That last form carries no precedence, so the parser
     // keeps both readings until the comma (or its absence) decides.
-    command_chain: $ => choice(
+    // Scored as an expression_statement: `p++` and then `Map<S, O> r = x` aren't
+    // the one call `p(++Map < S, O > r = x)`.
+    command_chain: $ => prec.dynamic(-2, choice(
       prec(2, seq(
         field('receiver', $.identifier),
         choice(
@@ -753,7 +751,7 @@ module.exports = grammar({
         field('receiver', $.field_access),
         $._command_name,
       ),
-    ),
+    )),
 
     // Also an argument: `f(a(x) or(b(y)))`.
     _call_chain: $ => prec.right(seq(

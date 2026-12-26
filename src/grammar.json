@@ -173,9 +173,17 @@
         },
         {
           "type": "SYMBOL",
-          "name": "command_chain"
+          "name": "_command_statement"
         }
       ]
+    },
+    "_command_statement": {
+      "type": "PREC_DYNAMIC",
+      "value": -2,
+      "content": {
+        "type": "SYMBOL",
+        "name": "command_chain"
+      }
     },
     "_script_untyped_method": {
       "type": "PREC",
@@ -15532,7 +15540,7 @@
     },
     "_closure_default_call": {
       "type": "PREC_DYNAMIC",
-      "value": 3,
+      "value": 6,
       "content": {
         "type": "SEQ",
         "members": [
