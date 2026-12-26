@@ -140,7 +140,8 @@ function gstringPart($, textRule) {
  * A method's name, parameters, throws clause and body. A method without a
  * body (abstract, or in an interface) carries a negative dynamic
  * precedence: in a block, `(Type) x` followed by `setup(test)` on the next
- * line can also read as `(Type)` and a bodiless method `x setup(test)`.
+ * line can also read as `(Type)` and a bodiless method `x setup(test)`, and
+ * `version gitVersion()` as a method and not as two expression statements.
  *
  * @param {GrammarSymbols<string>} $ Grammar reference symbols.
  * @returns {ChoiceRule} The method tail.
@@ -153,7 +154,7 @@ function methodNameToBody($) {
       optional($.throws_clause),
       field('body', $.block),
     ),
-    prec.dynamic(-1, seq(
+    prec.dynamic(-3, seq(
       field('name', $._method_name),
       field('parameters', $.formal_parameters),
       optional($.throws_clause),
@@ -1240,7 +1241,7 @@ module.exports = grammar({
 
     // prec.dynamic: `@A String f()` is one method, not a field `String` and
     // then `f()`.
-    _untyped_abstract_method: $ => prec.dynamic(-1, seq(
+    _untyped_abstract_method: $ => prec.dynamic(-3, seq(
       field('name', $.identifier),
       field('parameters', $.formal_parameters),
       optional($.throws_clause),
