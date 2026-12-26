@@ -2056,3 +2056,96 @@ x = (a(b))
           (identifier)
           (argument_list
             (identifier)))))))
+
+==================
+Spaces or a comment after a command call argument continued on the next line
+==================
+
+x.url isSnapshot 
+    ? 1
+    : 2
+x.url isSnapshot // why
+    ?: 2
+x.url y 	
+    .z()
+x.url y 
+foo.exclude group : 1
+x.each { y -> println y }
+if (c) o.f a - b 
+else g()
+if (c) o.f a 
+else g()
+
+---
+
+(source_file
+  (command_chain
+    receiver: (field_access
+      object: (identifier)
+      field: (identifier))
+    argument: (ternary_expression
+      condition: (identifier)
+      consequence: (number_literal)
+      alternative: (number_literal)))
+  (command_chain
+    receiver: (field_access
+      object: (identifier)
+      field: (identifier))
+    argument: (elvis_expression
+      value: (identifier)
+      (line_comment)
+      default: (number_literal)))
+  (command_chain
+    receiver: (field_access
+      object: (identifier)
+      field: (identifier))
+    argument: (method_invocation
+      function: (field_access
+        object: (identifier)
+        field: (identifier))
+      arguments: (argument_list)))
+  (command_chain
+    receiver: (field_access
+      object: (identifier)
+      field: (identifier))
+    argument: (identifier))
+  (command_chain
+    receiver: (field_access
+      object: (identifier)
+      field: (identifier))
+    argument: (named_argument
+      key: (identifier)
+      value: (number_literal)))
+  (method_invocation
+    function: (field_access
+      object: (identifier)
+      field: (identifier))
+    arguments: (closure
+      parameters: (closure_parameters
+        (closure_parameter
+          name: (identifier)))
+      body: (command_chain
+        receiver: (identifier)
+        argument: (identifier))))
+  (if_statement
+    condition: (identifier)
+    consequence: (command_chain
+      receiver: (field_access
+        object: (identifier)
+        field: (identifier))
+      argument: (binary_expression
+        left: (identifier)
+        right: (identifier)))
+    alternative: (method_invocation
+      function: (identifier)
+      arguments: (argument_list)))
+  (if_statement
+    condition: (identifier)
+    consequence: (command_chain
+      receiver: (field_access
+        object: (identifier)
+        field: (identifier))
+      argument: (identifier))
+    alternative: (method_invocation
+      function: (identifier)
+      arguments: (argument_list))))
