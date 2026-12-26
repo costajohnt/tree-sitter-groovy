@@ -15108,62 +15108,95 @@
       ]
     },
     "closure_parameters": {
-      "type": "SEQ",
+      "type": "CHOICE",
       "members": [
         {
-          "type": "CHOICE",
+          "type": "PREC_DYNAMIC",
+          "value": 60,
+          "content": {
+            "type": "SEQ",
+            "members": [
+              {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SEQ",
+                    "members": [
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "PREC_DYNAMIC",
+                          "value": 77,
+                          "content": {
+                            "type": "SEQ",
+                            "members": [
+                              {
+                                "type": "SYMBOL",
+                                "name": "closure_parameter"
+                              },
+                              {
+                                "type": "STRING",
+                                "value": ","
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "type": "SYMBOL",
+                        "name": "closure_parameter"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "BLANK"
+                  }
+                ]
+              },
+              {
+                "type": "STRING",
+                "value": "->"
+              }
+            ]
+          }
+        },
+        {
+          "type": "SEQ",
           "members": [
             {
-              "type": "SEQ",
-              "members": [
-                {
-                  "type": "REPEAT",
-                  "content": {
-                    "type": "PREC_DYNAMIC",
-                    "value": 17,
-                    "content": {
-                      "type": "SEQ",
-                      "members": [
-                        {
-                          "type": "SYMBOL",
-                          "name": "closure_parameter"
-                        },
-                        {
-                          "type": "STRING",
-                          "value": ","
-                        }
-                      ]
-                    }
-                  }
-                },
-                {
-                  "type": "CHOICE",
+              "type": "REPEAT",
+              "content": {
+                "type": "PREC_DYNAMIC",
+                "value": 77,
+                "content": {
+                  "type": "SEQ",
                   "members": [
                     {
                       "type": "SYMBOL",
                       "name": "closure_parameter"
                     },
                     {
-                      "type": "ALIAS",
-                      "content": {
-                        "type": "SYMBOL",
-                        "name": "_closure_parameter_name_default"
-                      },
-                      "named": true,
-                      "value": "closure_parameter"
+                      "type": "STRING",
+                      "value": ","
                     }
                   ]
                 }
-              ]
+              }
             },
             {
-              "type": "BLANK"
+              "type": "ALIAS",
+              "content": {
+                "type": "SYMBOL",
+                "name": "_closure_parameter_name_default"
+              },
+              "named": true,
+              "value": "closure_parameter"
+            },
+            {
+              "type": "STRING",
+              "value": "->"
             }
           ]
-        },
-        {
-          "type": "STRING",
-          "value": "->"
         }
       ]
     },
@@ -15528,7 +15561,7 @@
         },
         {
           "type": "PREC_DYNAMIC",
-          "value": -12,
+          "value": -72,
           "content": {
             "type": "SEQ",
             "members": [
@@ -15633,7 +15666,7 @@
     },
     "_closure_default_call": {
       "type": "PREC_DYNAMIC",
-      "value": 30,
+      "value": 90,
       "content": {
         "type": "SEQ",
         "members": [
