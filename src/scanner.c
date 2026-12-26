@@ -1010,6 +1010,19 @@ bool tree_sitter_groovy_external_scanner_scan(
                 advance(lexer);
                 ok = is_ident_start(lexer->lookahead);
             }
+        } else if (is_ident_start(c)) {
+            // `a<b>f(1, c)`: two comparisons, since no parameter list starts
+            // with a number or a string. Any other name is left to the grammar.
+            while (is_ident_part(lexer->lookahead)) {
+                advance(lexer);
+            }
+            if (lexer->lookahead == '(') {
+                advance(lexer);
+                c = lexer->lookahead;
+                if ((c >= '0' && c <= '9') || c == '\'' || c == '"') {
+                    goto not_type;
+                }
+            }
         }
         if (!ok) {
             return false;
