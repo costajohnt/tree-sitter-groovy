@@ -956,7 +956,6 @@ module.exports = grammar({
     _command_argument: $ => choice(
       $.boolean_literal,
       $.null_literal,
-      $.closure,
     ),
 
     // §5.3 — `label: stmt`. Required only at statement-start

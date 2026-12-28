@@ -359,14 +359,9 @@ static bool finish_statement_start(TSLexer *lexer, const bool *valid_symbols, in
         "synchronized", "throw", "throws", "transient", "true", "try", "var", "void",
         "volatile", "while",
     };
-#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
-    if (one_of(word, len, keywords, COUNT(keywords))) {
-        return false;
-    }
     bool self = (len == 4 && memcmp(word, "this", 4) == 0)
         || (len == 5 && memcmp(word, "super", 5) == 0);
     bool type = is_capital(first);
-    bool primitive = one_of(word, len, primitives, COUNT(primitives));
     bool dotted = false;
     while (lexer->lookahead == '.' || lexer->lookahead == '?' || lexer->lookahead == '*') {
         if (lexer->lookahead != '.') {
@@ -386,11 +381,9 @@ static bool finish_statement_start(TSLexer *lexer, const bool *valid_symbols, in
             lexer->advance(lexer, false);
         }
     }
-    if ((self && !dotted) || (primitive && dotted)
-        || (lexer->lookahead != ' ' && lexer->lookahead != '\t')) {
+    if ((self && !dotted) || (lexer->lookahead != ' ' && lexer->lookahead != '\t')) {
         return false;
     }
-    type = (type && !self) || primitive;
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
         lexer->advance(lexer, false);
     }
@@ -398,11 +391,18 @@ static bool finish_statement_start(TSLexer *lexer, const bool *valid_symbols, in
         return false;
     }
     char second[12];
-    len = read_word(lexer, second, sizeof(second));
-    if (one_of(second, len, keywords, COUNT(keywords))) {
+    unsigned second_len = read_word(lexer, second, sizeof(second));
+#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
+    if (one_of(word, len, keywords, COUNT(keywords))
+        || one_of(second, second_len, keywords, COUNT(keywords))) {
         return false;
     }
+    bool primitive = one_of(word, len, primitives, COUNT(primitives));
 #undef COUNT
+    if (primitive && dotted) {
+        return false;
+    }
+    type = (type && !self) || primitive;
     bool ends;
     if (!finish_second_name(lexer, &ends) || (type && !ends)) {
         return false;
@@ -747,6 +747,66 @@ static bool name_continues_line(TSLexer *lexer) {
         }
     }
     return one_of(word, len, continuing, sizeof(continuing) / sizeof(continuing[0]));
+}
+
+// Whether an access, an operator or arguments go on from the closure just skipped.
+// On a later line only an access or a `?` does.
+static bool expression_goes_on(TSLexer *lexer, unsigned *budget) {
+    bool newline = false;
+    int32_t c;
+    for (;;) {
+        while (is_whitespace(lexer->lookahead)) {
+            newline |= lexer->lookahead == '\n' || lexer->lookahead == '\r';
+            advance(lexer);
+        }
+        c = lexer->lookahead;
+        if (c != '/') {
+            break;
+        }
+        advance(lexer);
+        if (lexer->lookahead == '/') {
+            while (skip_step(lexer, budget) && lexer->lookahead != '\n') {
+                advance(lexer);
+            }
+        } else if (lexer->lookahead == '*') {
+            advance(lexer);
+            int32_t prev = 0;
+            while (skip_step(lexer, budget) && !(prev == '*' && lexer->lookahead == '/')) {
+                prev = lexer->lookahead;
+                advance(lexer);
+            }
+            advance(lexer);
+        } else {
+            return !newline;
+        }
+    }
+    if (c == '.' || c == '?') {
+        return true;
+    }
+    if (c == '*' || c == '-') {
+        advance(lexer);
+        return newline ? c == '*' && lexer->lookahead == '.' : lexer->lookahead != '>';
+    }
+    if (newline) {
+        return false;
+    }
+    if (is_ident_start(c)) {
+        static const char *const operators[] = {"as", "in", "instanceof"};
+        char word[12];
+        unsigned len = read_word(lexer, word, sizeof(word));
+        return one_of(word, len, operators, sizeof(operators) / sizeof(operators[0]));
+    }
+    return c == '[' || c == '(' || c == '{' || is_operator_char(c);
+}
+
+// At the `{` of a closure after a bare receiver, whether it is the command's
+// argument. After `new X()` the token starts a class body, whatever follows it.
+static bool scan_command_closure(TSLexer *lexer, const bool *valid_symbols) {
+    lexer->mark_end(lexer);
+    lexer->result_symbol = COMMAND_CLOSURE_START;
+    unsigned budget = SKIP_BUDGET;
+    return valid_symbols[NEW_CLOSURE_START] || !skip_braces(lexer, &budget)
+        || !expression_goes_on(lexer, &budget);
 }
 
 // Whether a statement starts on the line after the block comment just read, past
@@ -1659,16 +1719,14 @@ bool tree_sitter_groovy_external_scanner_scan(
         }
     }
 
-    // The same for a closure after a bare identifier receiver, so the
-    // closure may lead a longer argument expression.
+    // The same for a closure after a bare identifier receiver. Not when an access
+    // or an operator follows the closure: `f { }.g()` is `f({ }).g()`.
     if (valid_symbols[COMMAND_CLOSURE_START] && !valid_symbols[ERROR_SENTINEL]) {
         while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
             lexer->advance(lexer, true);
         }
         if (lexer->lookahead == '{') {
-            lexer->mark_end(lexer);
-            lexer->result_symbol = COMMAND_CLOSURE_START;
-            return true;
+            return scan_command_closure(lexer, valid_symbols);
         }
     }
 
@@ -1776,6 +1834,10 @@ bool tree_sitter_groovy_external_scanner_scan(
                 lexer->mark_end(lexer);
                 lexer->result_symbol = NEW_CLOSURE_START;
                 return true;
+            }
+            // `f` then `{ }` is a call, as on one line
+            if (lexer->lookahead == '{' && valid_symbols[COMMAND_CLOSURE_START]) {
+                return scan_command_closure(lexer, valid_symbols);
             }
             // `x = (a)` then `[1]`, `!b` or `~c`: two statements, not a cast.
             if (lexer->lookahead == '(' || lexer->lookahead == '[' || lexer->lookahead == '~') {
