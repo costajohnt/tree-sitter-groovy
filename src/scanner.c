@@ -51,6 +51,9 @@ enum TokenType {
     COMMAND_KEY_START,
     CLOSURE_ARGUMENT_START,
     COMMAND_OPERAND_START,
+    COMMAND_CALL_START,
+    COMMENT_BREAK,
+    GROOVYDOC_BREAK,
     ERROR_SENTINEL,
 };
 
@@ -255,15 +258,13 @@ static bool finish_command_named_key(TSLexer *lexer, const bool *valid_symbols,
     return true;
 }
 
-// SPECIFICATION.md §5.8 — a closure's or block's whole body that is a
-// declaration with no value, `{ Foo bar }`, `{ x -> java.util.List l }`:
-// a dotted name whose last part starts with a capital letter, then a name
-// and `}` on its line. Groovy reads that as a declaration where `{ foo bar }`
-// and `{ Foo.bar baz }` are command calls (`_closure_command_argument`), and
-// `{ _Foo bar }` and `{ this.Foo bar }` too. Called with the lexer just past
-// the first part, which was `this` or `super` when `self`, and whose first
-// char was `first`; the token is the zero-width `_closure_declaration_start`,
-// so mark_end was called before it.
+// Zero-width tokens before a statement that Groovy tells from its first names:
+// `_closure_declaration_start` before a declaration with no value, `Foo bar`, and
+// `_command_call_start` before a command call whose first argument starts with a
+// name, `foo bar`, `foo bar(c) { }`, `a.foo b + c`. Without them each reads as two
+// statements, or as a method `bar` that returns `foo`. The type of a declaration
+// is a dotted name whose last part starts with a capital letter, or a primitive;
+// `foo`, `_Foo`, `Foo.bar` and `this.Foo` call.
 // ponytail: Latin-1, Greek and Cyrillic capitals only (Groovy asks
 // Character.isUpperCase); a table if a type in another script shows up.
 static bool is_capital(int32_t c) {
@@ -271,43 +272,144 @@ static bool is_capital(int32_t c) {
         || (c >= 0x391 && c <= 0x3A9 && c != 0x3A2) || (c >= 0x400 && c <= 0x42F);
 }
 
-static bool finish_closure_declaration(TSLexer *lexer, int32_t first, bool self) {
-    if (self) {
+// Whether what follows a statement's second name leaves the statement a command
+// call: the name's own arguments, closure, access or operator, or the end of the
+// statement, which `ends` reports. Not `,`, `=`, `->`, `:` or a third name.
+static bool finish_second_name(TSLexer *lexer, bool *ends) {
+    *ends = false;
+    bool newline = false;
+    for (;;) {
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t'
+               || lexer->lookahead == '\n' || lexer->lookahead == '\r') {
+            newline |= lexer->lookahead == '\n' || lexer->lookahead == '\r';
+            lexer->advance(lexer, false);
+        }
+        if (lexer->lookahead != '/') {
+            break;
+        }
+        lexer->advance(lexer, false);
+        if (lexer->lookahead != '/') {
+            // A division, or a comment that may have more after it.
+            *ends = newline;
+            return newline || lexer->lookahead != '*';
+        }
+        while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
+            lexer->advance(lexer, false);
+        }
+    }
+    int32_t c = lexer->lookahead;
+    if (lexer->eof(lexer) || c == ';' || c == '}') {
+        *ends = true;
+        return true;
+    }
+    if (c == '=' || c == '-' || c == ':' || c == '.' || c == '!') {
+        lexer->advance(lexer, false);
+        int32_t n = lexer->lookahead;
+        if (c == '=' && n != '=' && n != '~') {
+            return false;
+        }
+        if (c == '-' && n == '>') {
+            return false;
+        }
+        *ends = newline;
+        if (newline) {
+            return true;
+        }
+        if (c == '.' && n == '.') {
+            lexer->advance(lexer, false);
+            return lexer->lookahead != '.';
+        }
+        return (c != ':' || n == ':') && (c != '!' || n == '=' || n == 'i');
+    }
+    if (c == ',') {
         return false;
     }
-    bool capital = is_capital(first);
-    while (lexer->lookahead == '.') {
+    if (newline) {
+        *ends = true;
+        return true;
+    }
+    if (is_ident_start(c)) {
+        char word[12];
+        unsigned len = read_word(lexer, word, sizeof(word));
+        return (len == 2 && (memcmp(word, "as", 2) == 0 || memcmp(word, "in", 2) == 0))
+            || (len == 10 && memcmp(word, "instanceof", 10) == 0);
+    }
+    return c == '(' || c == '[' || c == '{' || c == '+' || c == '*' || c == '%' || c == '<'
+        || c == '>' || c == '&' || c == '|' || c == '^' || c == '?';
+}
+
+// Called with the lexer just past the statement's first name, `word`, whose first
+// char was `first`. The caller has called mark_end before that name.
+static bool finish_statement_start(TSLexer *lexer, const bool *valid_symbols, int32_t first,
+                                   const char *word, unsigned len) {
+    // At the argument of a command call, not at a statement.
+    if (valid_symbols[COMMAND_LITERAL_START]
+        || !(valid_symbols[CLOSURE_DECLARATION_START] || valid_symbols[COMMAND_CALL_START])) {
+        return false;
+    }
+    static const char *const primitives[] = {
+        "boolean", "byte", "char", "double", "float", "int", "long", "short",
+    };
+    // Words that start another statement or a member.
+    static const char *const keywords[] = {
+        "abstract", "as", "assert", "break", "case", "catch", "class", "continue", "def",
+        "default", "do", "else", "enum", "extends", "false", "final", "finally", "for", "if",
+        "implements", "import", "in", "instanceof", "interface", "native", "new", "null",
+        "package", "private", "protected", "public", "return", "static", "strictfp", "switch",
+        "synchronized", "throw", "throws", "transient", "true", "try", "var", "void",
+        "volatile", "while",
+    };
+#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
+    if (one_of(word, len, keywords, COUNT(keywords))) {
+        return false;
+    }
+    bool self = (len == 4 && memcmp(word, "this", 4) == 0)
+        || (len == 5 && memcmp(word, "super", 5) == 0);
+    bool type = is_capital(first);
+    bool primitive = one_of(word, len, primitives, COUNT(primitives));
+    bool dotted = false;
+    while (lexer->lookahead == '.' || lexer->lookahead == '?' || lexer->lookahead == '*') {
+        if (lexer->lookahead != '.') {
+            self = true;
+            lexer->advance(lexer, false);
+            if (lexer->lookahead != '.') {
+                return false;
+            }
+        }
         lexer->advance(lexer, false);
         if (!is_ident_start(lexer->lookahead)) {
             return false;
         }
-        capital = is_capital(lexer->lookahead);
+        dotted = true;
+        type = is_capital(lexer->lookahead);
         while (is_ident_part(lexer->lookahead)) {
             lexer->advance(lexer, false);
         }
     }
-    if (!capital || (lexer->lookahead != ' ' && lexer->lookahead != '\t')) {
+    if ((self && !dotted) || (primitive && dotted)
+        || (lexer->lookahead != ' ' && lexer->lookahead != '\t')) {
         return false;
     }
+    type = (type && !self) || primitive;
     while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
         lexer->advance(lexer, false);
     }
     if (!is_ident_start(lexer->lookahead)) {
         return false;
     }
-    char word[12];
-    unsigned len = read_word(lexer, word, sizeof(word));
-    if (!is_name_argument(word, len)) {
+    char second[12];
+    len = read_word(lexer, second, sizeof(second));
+    if (one_of(second, len, keywords, COUNT(keywords))) {
         return false;
     }
-    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-        lexer->advance(lexer, false);
-    }
-    if (lexer->lookahead != '}') {
+#undef COUNT
+    bool ends;
+    if (!finish_second_name(lexer, &ends) || (type && !ends)) {
         return false;
     }
-    lexer->result_symbol = CLOSURE_DECLARATION_START;
-    return true;
+    enum TokenType sym = type ? CLOSURE_DECLARATION_START : COMMAND_CALL_START;
+    lexer->result_symbol = sym;
+    return valid_symbols[sym];
 }
 
 static inline void advance(TSLexer *lexer) {
@@ -617,6 +719,71 @@ static bool skip_parameter_parens(TSLexer *lexer) {
         advance(lexer);
     }
     return false;
+}
+
+// Reads the name at the start of a line; whether it continues the statement or
+// expression of the line before.
+static bool name_continues_line(TSLexer *lexer) {
+    static const char *const continuing[] = {
+        "else", "catch", "finally", "while", "case", "default", "as", "in", "instanceof",
+        "throws", "extends", "implements", "permits",
+    };
+    char word[12];
+    unsigned len = read_word(lexer, word, sizeof(word));
+    // `in.property`: a name before a dot starts a statement, and `in = 2` assigns to
+    // a variable named `in` (Groovy 3 and 4). So does `as = 2`, and `in` or `as`
+    // alone on its line, or `as[0]`, which no type starts.
+    if (lexer->lookahead == '.') {
+        return false;
+    }
+    if (len == 2 && (memcmp(word, "in", 2) == 0 || memcmp(word, "as", 2) == 0)) {
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            advance(lexer);
+        }
+        int32_t n = lexer->lookahead;
+        if (n == '=' || n == '\n' || n == '\r' || n == ';' || n == '}'
+            || lexer->eof(lexer) || (word[0] == 'a' && n == '[')) {
+            return false;
+        }
+    }
+    return one_of(word, len, continuing, sizeof(continuing) / sizeof(continuing[0]));
+}
+
+// Whether a statement starts on the line after the block comment just read, past
+// more of them: what `_line_break` would find there without the comments.
+static bool statement_after_comment(TSLexer *lexer) {
+    for (;;) {
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            advance(lexer);
+        }
+        if (lexer->lookahead != '/') {
+            break;
+        }
+        advance(lexer);
+        if (lexer->lookahead != '*') {
+            return false;
+        }
+        advance(lexer);
+        int32_t prev = 0;
+        while (!(prev == '*' && lexer->lookahead == '/')) {
+            if (lexer->eof(lexer)) {
+                return false;
+            }
+            prev = lexer->lookahead;
+            advance(lexer);
+        }
+        advance(lexer);
+    }
+    int32_t c = lexer->lookahead;
+    if (c == '!') {
+        advance(lexer);
+        char word[12];
+        unsigned len = read_word(lexer, word, sizeof(word));
+        return lexer->lookahead != '=' && !(len == 2 && memcmp(word, "in", 2) == 0)
+            && !(len == 10 && memcmp(word, "instanceof", 10) == 0);
+    }
+    return c == '(' || c == '[' || c == '~'
+        || (is_ident_start(c) && !name_continues_line(lexer));
 }
 
 // Whether `else` comes next, past whitespace, line breaks and comments.
@@ -1655,37 +1822,8 @@ bool tree_sitter_groovy_external_scanner_scan(
             }
             if (is_ident_start(lexer->lookahead)) {
                 lexer->mark_end(lexer);
-                char word[12];
-                unsigned len = 0;
-                while (is_ident_part(lexer->lookahead)) {
-                    if (len < sizeof(word)) {
-                        word[len] = (char)lexer->lookahead;
-                    }
-                    len++;
-                    advance(lexer);
-                }
-                static const char *const continuing[] = {
-                    "else", "catch", "finally", "while", "case", "default",
-                    "as", "in", "instanceof", "throws", "extends",
-                    "implements", "permits",
-                };
-                // `in.property`: a name before a dot starts a statement, and
-                // `in = 2` assigns to a variable named `in` (Groovy 3 and 4).
-                // So does `as = 2`, and `in` or `as` alone on its line, or
-                // `as[0]`, which no type starts.
-                bool dotted = lexer->lookahead == '.';
-                if (len == 2 && (memcmp(word, "in", 2) == 0 || memcmp(word, "as", 2) == 0)) {
-                    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
-                        advance(lexer);
-                    }
-                    int32_t n = lexer->lookahead;
-                    dotted |= n == '=' || n == '\n' || n == '\r' || n == ';' || n == '}'
-                        || lexer->eof(lexer) || (word[0] == 'a' && n == '[');
-                }
-                for (unsigned i = 0; i < sizeof(continuing) / sizeof(continuing[0]) && !dotted; i++) {
-                    if (strlen(continuing[i]) == len && memcmp(word, continuing[i], len) == 0) {
-                        return false;
-                    }
+                if (name_continues_line(lexer)) {
+                    return false;
                 }
                 lexer->result_symbol = LINE_BREAK;
                 return true;
@@ -1735,10 +1873,7 @@ bool tree_sitter_groovy_external_scanner_scan(
                 sym = ERROR_SENTINEL;
             }
             if (sym == ERROR_SENTINEL || lexer->lookahead == '.') {
-                return valid_symbols[CLOSURE_DECLARATION_START]
-                    && finish_closure_declaration(lexer, c,
-                        (len == 4 && memcmp(word, "this", 4) == 0)
-                        || (len == 5 && memcmp(word, "super", 5) == 0));
+                return finish_statement_start(lexer, valid_symbols, c, word, len);
             }
             lexer->mark_end(lexer);
             bool spaced = lexer->lookahead == ' ' || lexer->lookahead == '\t';
@@ -1872,19 +2007,10 @@ bool tree_sitter_groovy_external_scanner_scan(
         newline |= skip_whitespace(lexer);
         if (lexer->lookahead == 'r') {
             lexer->mark_end(lexer);
-            bool record = true;
-            for (const char *p = "record"; *p && record; p++) {
-                record = lexer->lookahead == *p;
-                if (record) {
-                    advance(lexer);
-                }
-            }
-            if (!record || is_ident_part(lexer->lookahead) || lexer->lookahead == '.') {
-                while (is_ident_part(lexer->lookahead)) {
-                    advance(lexer);
-                }
-                return valid_symbols[CLOSURE_DECLARATION_START]
-                    && finish_closure_declaration(lexer, 'r', false);
+            char word[12];
+            unsigned len = read_word(lexer, word, sizeof(word));
+            if (len != 6 || memcmp(word, "record", 6) != 0 || lexer->lookahead == '.') {
+                return finish_statement_start(lexer, valid_symbols, 'r', word, len);
             }
             lexer->mark_end(lexer);
             if (lexer->lookahead != ' ' && lexer->lookahead != '\t') {
@@ -1910,18 +2036,17 @@ bool tree_sitter_groovy_external_scanner_scan(
         }
     }
 
-    // The declaration body (see finish_closure_declaration). A name starting
-    // with `v`, `p`, `t`, `y` or `r` was handed on by the keyword scans above.
-    if (valid_symbols[CLOSURE_DECLARATION_START] && !valid_symbols[ERROR_SENTINEL]) {
+    // A statement of names (see finish_statement_start). A name starting with
+    // `v`, `p`, `t`, `y`, `s` or `r` was handed on by the keyword scans above.
+    if ((valid_symbols[CLOSURE_DECLARATION_START] || valid_symbols[COMMAND_CALL_START])
+        && !valid_symbols[ERROR_SENTINEL]) {
         newline |= skip_whitespace(lexer);
         int32_t c = lexer->lookahead;
         if (is_ident_start(c)) {
             lexer->mark_end(lexer);
-            char word[6];
+            char word[12];
             unsigned len = read_word(lexer, word, sizeof(word));
-            bool self = (len == 4 && memcmp(word, "this", 4) == 0)
-                || (len == 5 && memcmp(word, "super", 5) == 0);
-            return finish_closure_declaration(lexer, c, self);
+            return finish_statement_start(lexer, valid_symbols, c, word, len);
         }
     }
 
@@ -2071,6 +2196,16 @@ bool tree_sitter_groovy_external_scanner_scan(
                             return false;
                         }
                         lexer->result_symbol = BLOCK_COMMENT;
+                    }
+                    // `a()` then `/* c */ (b)`: the comment is on its own line, so
+                    // it also ends the statement before it (see `_line_break`).
+                    enum TokenType ends = is_groovydoc ? GROOVYDOC_BREAK : COMMENT_BREAK;
+                    if (newline && !stray && valid_symbols[ends]
+                        && !valid_symbols[ERROR_SENTINEL]) {
+                        lexer->mark_end(lexer);
+                        if (statement_after_comment(lexer)) {
+                            lexer->result_symbol = ends;
+                        }
                     }
                     return true;
                 }

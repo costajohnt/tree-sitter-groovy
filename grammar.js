@@ -185,22 +185,30 @@ function memberModifiers($) {
  * @param {GrammarSymbols<string>} $ Grammar reference symbols.
  * @returns {RuleOrLiteral[]} The modifiers, to spread into a `seq`.
  */
+// The end of a statement at a line break, and the comment that hides it.
+function lineBreak($) {
+  return choice(
+    $._line_break,
+    alias($._comment_break, $.block_comment),
+    alias($._groovydoc_break, $.groovydoc_comment),
+  );
+}
+
 // A closure after its `{`.
 function closureBody($) {
   return [
     choice(
       seq(
-        optional(seq(optional($._line_break), $.closure_parameters)),
+        optional(seq(optional(lineBreak($)), $.closure_parameters)),
         choice(
-          repeat(choice($._statement, ';', $._line_break)),
+          repeat(choice($._statement, ';', lineBreak($))),
           alias($._closure_command, $.command_chain),
-          alias($._closure_declaration, $.local_variable_declaration),
         ),
       ),
       // Not after parameters, where `as` must stay a name: `{ String as -> as }`.
       seq(
         alias($._closure_as_call, $.method_invocation),
-        repeat(choice($._statement, ';', $._line_break)),
+        repeat(choice($._statement, ';', lineBreak($))),
       ),
     ),
     '}',
@@ -361,8 +369,8 @@ module.exports = grammar({
     // after a space: `configurations.all (Configuration it) -> { }`. The
     // scanner finds the balanced `(…)` and then `->`; otherwise it is a call's.
     $._command_lambda_open,
-    // Zero-width: a closure's or block's whole body is a declaration with no
-    // value, `{ Foo bar }`, not a command call (see _closure_declaration).
+    // Zero-width: the statement is a declaration with no value, `Foo bar`, not a
+    // command call (see _closure_declaration).
     $._closure_declaration_start,
     // §3.2 — `!in` right before `[`, `(` or `{`, ending before it.
     $._not_in_open,
@@ -392,6 +400,14 @@ module.exports = grammar({
     $._command_key_start,
     $._closure_argument_start,
     $._command_operand_start,
+    // §5.5 — zero-width: the statement is a command call whose first argument
+    // starts with a name (see _name_command).
+    $._command_call_start,
+    // §5.10 — a block or groovydoc comment at the start of a line, before a
+    // statement on that line: `_line_break` and the comment in one token, as the
+    // scanner can't end a token before the comment once it has looked past it.
+    $._comment_break,
+    $._groovydoc_break,
     // Never referenced by a rule: valid only during error recovery, when
     // the scanner must not emit context-sensitive tokens.
     $._error_sentinel,
@@ -595,7 +611,7 @@ module.exports = grammar({
     // SPECIFICATION.md §4 (statement and declaration coverage).
     source_file: $ => seq(
       repeat($.shebang),
-      repeat(choice($._statement, ';', $._line_break)),
+      repeat(choice($._statement, ';', lineBreak($))),
     ),
 
     // §4 — `#!/usr/bin/env groovy` line at file start. Single
@@ -641,6 +657,42 @@ module.exports = grammar({
       alias($._script_untyped_method, $.method_declaration),
       $.labeled_statement,
       $.command_chain,
+      alias($._name_command, $.command_chain),
+      alias($._closure_declaration, $.local_variable_declaration),
+    ),
+
+    // §5.5 — a command call whose first argument starts with a name, `foo bar`,
+    // `delete fileTree(dir) { include x }`, `a?.foo b + c`. The scanner sees from
+    // the first name's lower-case letter that it is no type, as Groovy does.
+    _name_command: $ => prec.dynamic(-2, prec.right(seq(
+      $._command_call_start,
+      field('receiver', $._receiver_object),
+      field('argument', $._expression),
+      repeat($._command_later_argument),
+    ))),
+
+    // The dotted names of a `_name_command`, apart from the rules of an expression,
+    // so that the name after the last one can only be the argument.
+    _receiver_object: $ => choice(
+      $.identifier,
+      alias($._receiver_field_access, $.field_access),
+      alias($._receiver_safe_navigation, $.safe_navigation_expression),
+      alias($._receiver_spread_dot, $.spread_dot_expression),
+    ),
+    _receiver_field_access: $ => seq(
+      field('object', $._receiver_object),
+      '.',
+      field('field', reserved('properties', $.identifier)),
+    ),
+    _receiver_safe_navigation: $ => seq(
+      field('object', $._receiver_object),
+      '?.',
+      field('property', reserved('properties', $.identifier)),
+    ),
+    _receiver_spread_dot: $ => seq(
+      field('object', $._receiver_object),
+      '*.',
+      field('property', reserved('properties', $.identifier)),
     ),
 
     // prec: after modifiers, a name and `(` start this, never a declarator.
@@ -936,9 +988,8 @@ module.exports = grammar({
     block: $ => prec(1, prec.dynamic(50, seq(
       '{',
       choice(
-        repeat(choice($._statement, ';', $._line_break)),
+        repeat(choice($._statement, ';', lineBreak($))),
         alias($._closure_command, $.command_chain),
-        alias($._closure_declaration, $.local_variable_declaration),
       ),
       '}',
     ))),
@@ -1123,7 +1174,7 @@ module.exports = grammar({
     resource_specification: $ => seq(
       '(',
       $.resource,
-      repeat(seq(choice(';', $._line_break), $.resource)),
+      repeat(seq(choice(';', lineBreak($)), $.resource)),
       optional(';'),
       ')',
     ),
@@ -1240,7 +1291,7 @@ module.exports = grammar({
         alias($._untyped_abstract_method, $.method_declaration),
         $.instance_initializer,
         ';',
-        $._line_break,
+        lineBreak($),
       )),
       '}',
     ),
@@ -1353,7 +1404,7 @@ module.exports = grammar({
         $._class_member,
         alias($._annotation_type_element, $.method_declaration),
         ';',
-        $._line_break,
+        lineBreak($),
       )),
       '}',
     ),
@@ -1383,7 +1434,7 @@ module.exports = grammar({
     // a no-op member. `;` is anonymous, so it never appears in the AST.
     class_body: $ => seq(
       '{',
-      repeat(choice($._class_member, $.instance_initializer, ';', $._line_break)),
+      repeat(choice($._class_member, $.instance_initializer, ';', lineBreak($))),
       '}',
     ),
 
@@ -1633,13 +1684,13 @@ module.exports = grammar({
 
     enum_body: $ => seq(
       '{',
-      optional($._line_break),
+      optional(lineBreak($)),
       optional(seq(
         $._enum_item,
-        repeat(seq(',', optional($._line_break), $._enum_item)),
+        repeat(seq(',', optional(lineBreak($)), $._enum_item)),
         optional(','),
       )),
-      repeat(choice($._class_member, ';', $._line_break)),
+      repeat(choice($._class_member, ';', lineBreak($))),
       '}',
     ),
 
@@ -1697,7 +1748,7 @@ module.exports = grammar({
         alias($._compact_constructor, $.constructor_declaration),
         $.instance_initializer,
         ';',
-        $._line_break,
+        lineBreak($),
       )),
       '}',
     ),
@@ -2234,7 +2285,7 @@ module.exports = grammar({
       field('value', $._case_value),
       repeat(seq(',', field('value', $._case_value))),
       choice(':', alias($._expression_colon, ':')),
-      repeat(choice($._statement, ';', $._line_break)),
+      repeat(choice($._statement, ';', lineBreak($))),
     ),
 
     // The arrow body may be terminated by `;` (`case 1 -> foo();`),
@@ -2266,7 +2317,7 @@ module.exports = grammar({
     switch_default: $ => seq(
       'default',
       choice(
-        seq(':', repeat(choice($._statement, ';', $._line_break))),
+        seq(':', repeat(choice($._statement, ';', lineBreak($)))),
         seq('->', field('body', choice($.block, $._statement)), optional(';')),
       ),
     ),
@@ -3100,9 +3151,9 @@ module.exports = grammar({
       ),
     ),
 
-    // The whole body a declaration with no value, when the type's last part
-    // starts with a capital letter: `{ Foo bar }`, `{ x -> java.util.List l }`,
-    // as Groovy reads it. `{ foo bar }` and `{ Foo.bar baz }` are command calls.
+    // A statement that declares a name with no value, when the type's last part
+    // starts with a capital letter or is a primitive: `Foo bar`, `java.util.List l`,
+    // `int i`, as Groovy reads it. `foo bar` and `Foo.bar baz` are command calls.
     _closure_declaration: $ => seq(
       $._closure_declaration_start,
       field('type', choice(alias($.identifier, $.type_identifier), $.qualified_type)),
@@ -3572,7 +3623,7 @@ module.exports = grammar({
           // `${-> x; return y}`
           $.return_statement,
           ';',
-          $._line_break,
+          lineBreak($),
         )),
         '}',
       ),
