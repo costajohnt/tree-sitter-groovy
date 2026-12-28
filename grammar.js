@@ -709,27 +709,20 @@ module.exports = grammar({
     )),
 
     // §5.5 — command_chain is the parenthesis-free method-call
-    // form (`println 'hello'`, `events 'a', 'b', 'c'`). v1 is
-    // intentionally conservative: receiver is a bare identifier
-    // and arguments are restricted to literal-shaped expressions
-    // and closures (no risk of mis-parsing `foo bar` as a command
-    // call on a bare identifier). Multi-argument lists are supported
-    // (comma-separated literal arguments per Gradle / Jenkins DSL
-    // idioms). Chained `foo bar baz` and complex argument shapes
-    // land later. Closes a subset of murtaza64 #5.
+    // form (`println 'hello'`, `events 'a', 'b', 'c'`). A call whose
+    // first argument starts with a name, `foo bar`, is a `_name_command`
+    // where a statement starts. A longer chain, `foo bar baz qux`, still
+    // reads as separate statements.
     //
     // The receiver may also be a dotted path (`script.writeFile file: f`,
     // `response.setHeader 'k', v`). A first argument that starts with a
     // string or a number may be any expression (`log.warn '*' * 80`,
     // `myActor 10 as BigDecimal`); the zero-width `_command_literal_start`
     // only matches when it starts on the receiver's line. A dotted receiver
-    // takes no closure, since `list.each { … }` is a method_invocation. A
-    // closure on a bare receiver's line may likewise lead a longer expression
-    // (`thrownException { f() } instanceof IllegalStateException`). An
+    // takes no closure, since `list.each { … }` is a method_invocation. An
     // identifier, dotted or call-shaped first argument needs a comma after
-    // it (`bind Foo, Bar`), because `foo bar` alone is two statements or a
-    // declaration. That last form carries no precedence, so the parser
-    // keeps both readings until the comma (or its absence) decides.
+    // it here (`bind Foo, Bar`). That last form carries no precedence, so the
+    // parser keeps both readings until the comma (or its absence) decides.
     // Scored as an expression_statement: `p++` and then `Map<S, O> r = x` aren't
     // the one call `p(++Map < S, O > r = x)`.
     command_chain: $ => prec.dynamic(-2, choice(
@@ -956,7 +949,6 @@ module.exports = grammar({
     _command_argument: $ => choice(
       $.boolean_literal,
       $.null_literal,
-      $.closure,
     ),
 
     // §5.3 — `label: stmt`. Required only at statement-start
@@ -1120,7 +1112,8 @@ module.exports = grammar({
     // explicit `;` or statement boundary is recommended in source.
     return_statement: $ => prec.right(seq(
       'return',
-      optional($._expression),
+      // Groovy takes no `return foo bar`; as one statement it stays whole.
+      optional(choice($._expression, alias($._name_command, $.command_chain))),
     )),
 
     break_statement: $ => prec.right(seq(
@@ -3127,8 +3120,7 @@ module.exports = grammar({
     // The parameters may start on the line after the `{`.
     // A body that is one command call with one name argument, `}` right after
     // it on its line, is read as that call, as Groovy reads it and as for a
-    // lambda's body: `{ x -> println x }`, `{ println it }`. Elsewhere
-    // `foo bar` stays two statements (see command_chain).
+    // lambda's body: `{ x -> println x }`, `{ println it }`.
     closure: $ => seq('{', ...closureBody($)),
 
     // A method named `as` called first in a closure, `{ as(it, 1) }`, where a
