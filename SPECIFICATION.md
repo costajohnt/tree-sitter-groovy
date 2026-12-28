@@ -868,6 +868,10 @@ enum TokenType {
   TRAIT_KEYWORD,
   TYPE_ARGUMENTS_OPEN,    // §6.18 — `<` of type arguments on a value
   LESS_THAN,              // §6.18 — a comparison's `<` where type arguments could start
+  CLOSURE_DECLARATION_START, // §6.19 — zero-width, before a declaration with no value
+  COMMAND_CALL_START,     // §6.19 — zero-width, before `foo bar`
+  COMMENT_BREAK,          // §6.16 — a comment that also ends the statement before it
+  GROOVYDOC_BREAK,
   ERROR_SENTINEL,         // never in a rule; valid only during error recovery
 };
 ```
@@ -1018,9 +1022,11 @@ becoming the argument of the identifier or dotted expression above it.
 
 Zero width. Valid only after a bare identifier command receiver, and never
 during error recovery. Skips spaces and tabs but not newlines, then emits
-when the next character is `{`. The argument that follows is any
-expression, so a closure argument can lead a longer one
-(`thrownException { f() } instanceof IllegalStateException`).
+when the next character is `{`. Not when an access, an operator or more
+arguments follow the closure: `f { }.g()` is `f({ }).g()`, and
+`thrownException { f() } instanceof X` tests the call's result. The look
+past the closure has a budget of steps; where it runs out, the closure is
+the argument.
 
 ### 6.11 CALL_OPEN — implementation contract
 
@@ -1075,6 +1081,13 @@ a statement across a line break are left alone: `else`, `catch`,
 cast above its value) take it on a path with a negative dynamic
 precedence, so two statements win wherever both parse.
 
+A `/* */` or `/** */` comment at the start of a line hides the break from
+this token, since the scanner can't end a token before the comment once it
+has looked past it. There the comment itself ends the statement:
+`_comment_break` and `_groovydoc_break` are the comment, emitted where a
+statement of the kind above starts on the line the comment ends on, and
+aliased to `block_comment` and `groovydoc_comment`.
+
 ### 6.17 VAR_KEYWORD, PIPELINE_KEYWORD, TRAIT_KEYWORD — implementation contract
 
 `var` and `trait` are keywords only before a name on the same line (not
@@ -1100,6 +1113,25 @@ instead and aliased to `<`. Without it the in-grammar `<` of type
 arguments wins where a declaration or a cast could start, and
 `i<n ? a : b` or `if ((value>0)&&(value<99))` failed. `<=`, `<<`, `<..`
 and `<=>` are left to the grammar.
+
+### 6.19 COMMAND_CALL_START and CLOSURE_DECLARATION_START — implementation contract
+
+Zero width, before a statement of two names on a line, never during error
+recovery and not where an expression on the line could go on. The first
+name may be dotted. Neither name is a word that starts another statement
+or a member.
+
+COMMAND_CALL_START: a command call whose first argument starts with a name
+(`foo bar`, `foo bar(c) { }`, `a.foo b + c`). The argument is any
+expression. Not when a `,`, `=`, `:`, `->` or a third name follows the
+second name: `foo bar, baz` is a call without it, and a longer chain
+(`foo bar baz qux`) still reads as separate statements.
+
+CLOSURE_DECLARATION_START: a declaration with no value (`Foo bar`,
+`java.util.List l`, `int i`), when the first name's last part starts with a
+capital letter or it is a primitive type, as Groovy tells them apart, and
+the statement ends after the second name. `this.Foo bar`, `Foo.bar baz`
+and `_Foo bar` are calls.
 
 ---
 

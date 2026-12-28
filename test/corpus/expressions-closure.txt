@@ -604,7 +604,7 @@ for (k in m) { println k}
         argument: (identifier)))))
 
 ==================
-Closure bodies a name argument doesn't end stay statements
+Closure bodies a name argument doesn't end
 ==================
 
 foo { println x; y }
@@ -618,10 +618,9 @@ foo { println x
   (command_chain
     receiver: (identifier)
     argument: (closure
-      (expression_statement
-        (identifier))
-      (expression_statement
-        (identifier))
+      (command_chain
+        receiver: (identifier)
+        argument: (identifier))
       (expression_statement
         (identifier))))
   (command_chain
@@ -636,10 +635,9 @@ foo { println x
   (command_chain
     receiver: (identifier)
     argument: (closure
-      (expression_statement
-        (identifier))
-      (expression_statement
-        (identifier)))))
+      (command_chain
+        receiver: (identifier)
+        argument: (identifier)))))
 
 ==================
 One-line body that is a declaration with no value (#147)
@@ -786,18 +784,18 @@ a = {
     (assignment_expression
       left: (identifier)
       right: (closure
-        (expression_statement
-          (identifier))
-        (expression_statement
-          (identifier)))))
+        (local_variable_declaration
+          type: (type_identifier)
+          (variable_declarator
+            name: (identifier))))))
   (expression_statement
     (assignment_expression
       left: (identifier)
       right: (closure
-        (expression_statement
-          (identifier))
-        (expression_statement
-          (identifier))))))
+        (local_variable_declaration
+          type: (type_identifier)
+          (variable_declarator
+            name: (identifier)))))))
 
 ==================
 One-line bodies that stay command calls (#147)

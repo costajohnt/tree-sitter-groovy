@@ -236,27 +236,16 @@ context).
 
 ---
 
-## 6. Typed local variable declarations require an initializer
+## 6. Typed local variable declarations with no value
 
 **Spec §4 / §5.12** show typed declarations of all shapes,
 including the no-initializer form (`String x`).
 
-**Current implementation** accepts `Type x = expr` and
-`Type x = expr, y = expr2` (via `_initialized_declarator`) but
-not the bare `Type x`. Reason: `Type x` is grammatically
-indistinguishable from `Type(x)` (a method invocation where the
-identifier `Type` is treated as a callee and `x` is the single
-positional argument) without a 2-token lookahead.
-
-Workaround: users can use `def x` or `var x` for the no-init form;
-the typed form requires `= value`. Real-world Groovy code almost
-universally uses `=` initializers on local declarations anyway.
-
-**Action**: lift this restriction once we have a sound
-disambiguation strategy. Likely path: a conflict declaration on
-`[$.local_variable_declaration, $.method_invocation]` plus a
-priority weighting that prefers the declaration when the next
-token is `;` or end-of-statement.
+**What the grammar does:** `String x`, `java.util.List l` and `int i`
+are declarations where the type's last part starts with a capital letter
+or is a primitive type, as Groovy tells them from a command call
+(`foo x`); see SPECIFICATION.md §6.19. `String a, b` with no value for
+`a` still reads as a command call.
 
 ---
 

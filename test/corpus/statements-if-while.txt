@@ -362,12 +362,11 @@ if (c) render result as JSON
         value: (number_literal))))
   (if_statement
     condition: (identifier)
-    consequence: (expression_statement
-      (identifier)))
-  (expression_statement
-    (cast_expression
-      value: (identifier)
-      type: (type_identifier))))
+    consequence: (command_chain
+      receiver: (identifier)
+      argument: (cast_expression
+        value: (identifier)
+        type: (type_identifier)))))
 
 ==================
 Braceless if body: a command call with a name argument, then else on its line
@@ -387,10 +386,9 @@ if (a) warn elsewhere
     consequence: (command_chain
       receiver: (identifier)
       argument: (identifier))
-    alternative: (expression_statement
-      (identifier)))
-  (expression_statement
-    (identifier))
+    alternative: (command_chain
+      receiver: (identifier)
+      argument: (identifier)))
   (if_statement
     condition: (identifier)
     consequence: (command_chain
@@ -413,10 +411,9 @@ if (a) warn elsewhere
       consequence: (command_chain
         receiver: (identifier)
         argument: (identifier))
-      alternative: (expression_statement
-        (identifier))))
-  (expression_statement
-    (identifier))
+      alternative: (command_chain
+        receiver: (identifier)
+        argument: (identifier))))
   (if_statement
     condition: (identifier)
     consequence: (command_chain

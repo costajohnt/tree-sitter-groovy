@@ -394,7 +394,7 @@ c.d
     (number_literal)))
 
 ==================
-Identifier without a following comma is not a command argument
+A name is a command argument without a comma after it
 ==================
 
 println x
@@ -402,9 +402,8 @@ println x
 ---
 
 (source_file
-  (expression_statement
-    (identifier))
-  (expression_statement
+  (command_chain
+    (identifier)
     (identifier)))
 
 ==================
@@ -452,7 +451,7 @@ foo
     (string_literal)))
 
 ==================
-Command argument led by a closure may be any expression
+A call with a closure leads the expression after it
 ==================
 
 thrownException { f() } instanceof IllegalStateException
@@ -460,14 +459,15 @@ thrownException { f() } instanceof IllegalStateException
 ---
 
 (source_file
-  (command_chain
-    receiver: (identifier)
-    argument: (instanceof_expression
-      value: (closure
-        (expression_statement
-          (method_invocation
-            function: (identifier)
-            arguments: (argument_list))))
+  (expression_statement
+    (instanceof_expression
+      value: (method_invocation
+        function: (identifier)
+        closure: (closure
+          (expression_statement
+            (method_invocation
+              function: (identifier)
+              arguments: (argument_list)))))
       type: (type_identifier))))
 
 ==================
@@ -667,10 +667,9 @@ println x
     (assignment_expression
       left: (identifier)
       right: (boolean_literal)))
-  (expression_statement
-    (identifier))
-  (expression_statement
-    (identifier)))
+  (command_chain
+    receiver: (identifier)
+    argument: (identifier)))
 
 ==================
 Named arguments on the lines after a comma
@@ -2012,14 +2011,13 @@ f()
       (number_literal)))
   (if_statement
     (identifier)
-    (expression_statement
+    (command_chain
       (field_access
         (identifier)
+        (identifier))
+      (binary_expression
+        (identifier)
         (identifier))))
-  (expression_statement
-    (binary_expression
-      (identifier)
-      (identifier)))
   (expression_statement
     (method_invocation
       (identifier)

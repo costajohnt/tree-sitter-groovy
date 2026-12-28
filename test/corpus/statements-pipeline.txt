@@ -105,51 +105,56 @@ pipeline { a } + 1
 ---
 
 (source_file
-  (command_chain
-    receiver: (identifier)
-    argument: (binary_expression
-      left: (closure
-        (expression_statement
-          (assignment_expression
-            left: (identifier)
-            right: (number_literal))))
-      right: (number_literal)))
-  (command_chain
-    receiver: (identifier)
-    argument: (method_invocation
-      function: (field_access
-        object: (closure
+  (expression_statement
+    (binary_expression
+      left: (method_invocation
+        function: (identifier)
+        closure: (closure
           (expression_statement
             (assignment_expression
               left: (identifier)
-              right: (number_literal))))
+              right: (number_literal)))))
+      right: (number_literal)))
+  (expression_statement
+    (method_invocation
+      function: (field_access
+        object: (method_invocation
+          function: (identifier)
+          closure: (closure
+            (expression_statement
+              (assignment_expression
+                left: (identifier)
+                right: (number_literal)))))
         field: (identifier))
       closure: (closure
         (command_chain
           receiver: (identifier)
           argument: (identifier)))))
-  (command_chain
-    receiver: (identifier)
-    argument: (method_invocation
+  (expression_statement
+    (method_invocation
       function: (safe_navigation_expression
-        object: (closure
-          (expression_statement
-            (identifier)))
+        object: (method_invocation
+          function: (identifier)
+          closure: (closure
+            (expression_statement
+              (identifier))))
         property: (identifier))
       arguments: (argument_list)))
-  (command_chain
-    receiver: (identifier)
-    argument: (binary_expression
-      left: (closure
-        (expression_statement
-          (identifier)))
+  (expression_statement
+    (binary_expression
+      left: (method_invocation
+        function: (identifier)
+        closure: (closure
+          (expression_statement
+            (identifier))))
       right: (number_literal)))
-  (command_chain
-    receiver: (identifier)
-    argument: (binary_expression
-      left: (closure
-        (expression_statement
-          (identifier)))
+  (expression_statement
+    (binary_expression
+      left: (method_invocation
+        function: (identifier)
+        closure: (closure
+          (expression_statement
+            (identifier))))
       right: (number_literal))))
 
 ==================
@@ -175,10 +180,9 @@ pipeline { agent any };
 (source_file
   (pipeline_statement
     body: (closure
-      (expression_statement
-        (identifier))
-      (expression_statement
-        (identifier))
+      (command_chain
+        receiver: (identifier)
+        argument: (identifier))
       (command_chain
         receiver: (identifier)
         argument: (closure

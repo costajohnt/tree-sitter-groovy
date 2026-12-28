@@ -1,0 +1,588 @@
+==================
+A command call whose argument is a name, a call or an expression
+==================
+
+println x
+delete fileTree(dir) { include y }
+task clean() { x }
+a.foo b.c
+a?.foo b
+a*.foo b
+Foo.bar baz(x)
+this.Foo bar
+_Foo bar
+foo a + b, c
+foo a as B
+foo a instanceof B
+foo a[0]
+foo a { b }.c()
+
+---
+
+(source_file
+  (command_chain
+    (identifier)
+    (identifier))
+  (command_chain
+    (identifier)
+    (method_invocation
+      (identifier)
+      (argument_list
+        (identifier))
+      (closure
+        (command_chain
+          (identifier)
+          (identifier)))))
+  (command_chain
+    (identifier)
+    (method_invocation
+      (identifier)
+      (argument_list)
+      (closure
+        (expression_statement
+          (identifier)))))
+  (command_chain
+    (field_access
+      (identifier)
+      (identifier))
+    (field_access
+      (identifier)
+      (identifier)))
+  (command_chain
+    (safe_navigation_expression
+      (identifier)
+      (identifier))
+    (identifier))
+  (command_chain
+    (spread_dot_expression
+      (identifier)
+      (identifier))
+    (identifier))
+  (command_chain
+    (field_access
+      (identifier)
+      (identifier))
+    (method_invocation
+      (identifier)
+      (argument_list
+        (identifier))))
+  (command_chain
+    (field_access
+      (identifier)
+      (identifier))
+    (identifier))
+  (command_chain
+    (identifier)
+    (identifier))
+  (command_chain
+    (identifier)
+    (binary_expression
+      (identifier)
+      (identifier))
+    (identifier))
+  (command_chain
+    (identifier)
+    (cast_expression
+      (identifier)
+      (type_identifier)))
+  (command_chain
+    (identifier)
+    (instanceof_expression
+      (identifier)
+      (type_identifier)))
+  (command_chain
+    (identifier)
+    (subscript_expression
+      (identifier)
+      (number_literal)))
+  (command_chain
+    (identifier)
+    (method_invocation
+      (field_access
+        (method_invocation
+          (identifier)
+          (closure
+            (expression_statement
+              (identifier))))
+        (identifier))
+      (argument_list))))
+
+==================
+A command call in a block, a closure and a braceless if
+==================
+
+def f() {
+  delete fileTree(dir) { include y }
+}
+x { delete fileTree() { y } }
+if (a) foo b(c) { d }
+else c d
+l: foo bar
+
+---
+
+(source_file
+  (method_declaration
+    (identifier)
+    (formal_parameters)
+    (block
+      (command_chain
+        (identifier)
+        (method_invocation
+          (identifier)
+          (argument_list
+            (identifier))
+          (closure
+            (command_chain
+              (identifier)
+              (identifier)))))))
+  (command_chain
+    (identifier)
+    (closure
+      (command_chain
+        (identifier)
+        (method_invocation
+          (identifier)
+          (argument_list)
+          (closure
+            (expression_statement
+              (identifier)))))))
+  (if_statement
+    (identifier)
+    (command_chain
+      (identifier)
+      (method_invocation
+        (identifier)
+        (argument_list
+          (identifier))
+        (closure
+          (expression_statement
+            (identifier)))))
+    (command_chain
+      (identifier)
+      (identifier)))
+  (labeled_statement
+    (identifier)
+    (command_chain
+      (identifier)
+      (identifier))))
+
+==================
+A declaration with no value
+==================
+
+String a
+java.util.List l // c
+int i
+x { Foo a
+  b }
+
+---
+
+(source_file
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier)))
+  (local_variable_declaration
+    (qualified_type
+      (type_identifier)
+      (type_identifier)
+      (type_identifier))
+    (variable_declarator
+      (identifier)))
+  (line_comment)
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier)))
+  (command_chain
+    (identifier)
+    (closure
+      (local_variable_declaration
+        (type_identifier)
+        (variable_declarator
+          (identifier)))
+      (expression_statement
+        (identifier)))))
+
+==================
+A capitalized type before a name and parentheses stays a method
+==================
+
+Foo bar(dir) { x }
+a.Foo bar(dir) { x }
+int bar(dir) { x }
+void bar() { x }
+class A { foo bar(dir) { x } }
+
+---
+
+(source_file
+  (method_declaration
+    (type_identifier)
+    (identifier)
+    (formal_parameters
+      (formal_parameter
+        (identifier)))
+    (block
+      (expression_statement
+        (identifier))))
+  (method_declaration
+    (qualified_type
+      (type_identifier)
+      (type_identifier))
+    (identifier)
+    (formal_parameters
+      (formal_parameter
+        (identifier)))
+    (block
+      (expression_statement
+        (identifier))))
+  (method_declaration
+    (type_identifier)
+    (identifier)
+    (formal_parameters
+      (formal_parameter
+        (identifier)))
+    (block
+      (expression_statement
+        (identifier))))
+  (method_declaration
+    (type_identifier)
+    (identifier)
+    (formal_parameters)
+    (block
+      (expression_statement
+        (identifier))))
+  (class_declaration
+    (identifier)
+    (class_body
+      (method_declaration
+        (type_identifier)
+        (identifier)
+        (formal_parameters
+          (formal_parameter
+            (identifier)))
+        (block
+          (expression_statement
+            (identifier)))))))
+
+==================
+Names that aren't a command call: parameters, a value, several names
+==================
+
+x { foo bar -> y }
+x { Foo a, Bar b -> y }
+foo bar = 1
+foo bar, baz
+foo bar: 1
+foo a b c
+
+---
+
+(source_file
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (type_identifier)
+          (identifier)))
+      (expression_statement
+        (identifier))))
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (type_identifier)
+          (identifier))
+        (closure_parameter
+          (type_identifier)
+          (identifier)))
+      (expression_statement
+        (identifier))))
+  (local_variable_declaration
+    (type_identifier)
+    (identifier)
+    (number_literal))
+  (command_chain
+    (identifier)
+    (identifier)
+    (identifier))
+  (command_chain
+    (identifier)
+    (named_argument
+      (identifier)
+      (number_literal)))
+  (expression_statement
+    (identifier))
+  (expression_statement
+    (identifier))
+  (expression_statement
+    (identifier))
+  (expression_statement
+    (identifier)))
+
+==================
+A sign on the next line starts a statement after a name
+==================
+
+a.b key
+-1
+a.b key
+++i
+Foo a
+-1
+
+---
+
+(source_file
+  (command_chain
+    (field_access
+      (identifier)
+      (identifier))
+    (identifier))
+  (expression_statement
+    (unary_expression
+      (number_literal)))
+  (command_chain
+    (field_access
+      (identifier)
+      (identifier))
+    (identifier))
+  (expression_statement
+    (unary_update_expression
+      (identifier)))
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier)))
+  (expression_statement
+    (unary_expression
+      (number_literal))))
+
+==================
+A block comment before a statement on its line ends the statement before it
+==================
+
+a()
+/* c */ foo (x)
+a()
+/** c */ (x)
+a()
+/* c
+ */ /* d */ [x]
+a = b
+/* c */ foo
+
+---
+
+(source_file
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list)))
+  (block_comment)
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list
+        (identifier))))
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list)))
+  (groovydoc_comment)
+  (expression_statement
+    (parenthesized_expression
+      (identifier)))
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list)))
+  (block_comment)
+  (block_comment)
+  (expression_statement
+    (list_literal
+      (identifier)))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (identifier)))
+  (block_comment)
+  (expression_statement
+    (identifier)))
+
+==================
+A block comment inside a statement doesn't end it
+==================
+
+a()
+/* c */ .foo (x)
+a() /* c
+ */ foo (x)
+a()
+/* c */ as Foo
+
+---
+
+(source_file
+  (expression_statement
+    (method_invocation
+      (field_access
+        (method_invocation
+          (identifier)
+          (argument_list))
+        (block_comment)
+        (identifier))
+      (argument_list
+        (identifier))))
+  (command_chain
+    (method_invocation
+      (identifier)
+      (argument_list))
+    (block_comment)
+    (method_invocation
+      (identifier)
+      (argument_list
+        (identifier))))
+  (expression_statement
+    (cast_expression
+      (method_invocation
+        (identifier)
+        (argument_list))
+      (block_comment)
+      (type_identifier))))
+
+==================
+A call with a closure leads the expression that follows it
+==================
+
+f { x }.g()
+f { x }
+  .g()
+f { x } /* c */ ?.g()
+f { x } instanceof X
+f { x } == 1
+f { x }[0]
+f { x }(1)
+
+---
+
+(source_file
+  (expression_statement
+    (method_invocation
+      (field_access
+        (method_invocation
+          (identifier)
+          (closure
+            (expression_statement
+              (identifier))))
+        (identifier))
+      (argument_list)))
+  (expression_statement
+    (method_invocation
+      (field_access
+        (method_invocation
+          (identifier)
+          (closure
+            (expression_statement
+              (identifier))))
+        (identifier))
+      (argument_list)))
+  (expression_statement
+    (method_invocation
+      (safe_navigation_expression
+        (method_invocation
+          (identifier)
+          (closure
+            (expression_statement
+              (identifier))))
+        (block_comment)
+        (identifier))
+      (argument_list)))
+  (expression_statement
+    (instanceof_expression
+      (method_invocation
+        (identifier)
+        (closure
+          (expression_statement
+            (identifier))))
+      (type_identifier)))
+  (expression_statement
+    (binary_expression
+      (method_invocation
+        (identifier)
+        (closure
+          (expression_statement
+            (identifier))))
+      (number_literal)))
+  (expression_statement
+    (subscript_expression
+      (method_invocation
+        (identifier)
+        (closure
+          (expression_statement
+            (identifier))))
+      (number_literal)))
+  (expression_statement
+    (method_invocation
+      (method_invocation
+        (identifier)
+        (closure
+          (expression_statement
+            (identifier))))
+      (argument_list
+        (number_literal)))))
+
+==================
+A closure that ends the command, or that more arguments follow
+==================
+
+f { x }
+f { x }, y
+f { x }
+[1]
+f { x } // c
+if (a) f { x }
+else y
+
+---
+
+(source_file
+  (command_chain
+    (identifier)
+    (closure
+      (expression_statement
+        (identifier))))
+  (command_chain
+    (identifier)
+    (closure
+      (expression_statement
+        (identifier)))
+    (identifier))
+  (command_chain
+    (identifier)
+    (closure
+      (expression_statement
+        (identifier))))
+  (expression_statement
+    (list_literal
+      (number_literal)))
+  (command_chain
+    (identifier)
+    (closure
+      (expression_statement
+        (identifier))))
+  (line_comment)
+  (if_statement
+    (identifier)
+    (command_chain
+      (identifier)
+      (closure
+        (expression_statement
+          (identifier))))
+    (expression_statement
+      (identifier))))

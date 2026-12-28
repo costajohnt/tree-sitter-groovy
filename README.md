@@ -159,9 +159,10 @@ These are documented in detail in
 - **Groovy 5 contextual keywords** (`val`, `async`, `await`, `defer`)
   are not yet exposed as keyword tokens. They parse as plain
   identifiers, matching Groovy 2.x--4.x compiler behavior.
-- **Typed local declarations require an initializer** -- `String x`
-  is ambiguous with `String(x)` (method call). Use `String x = ...`
-  or `def x` instead.
+- **Several typed names without a value** -- `String a, b` reads as a
+  command call, `String(a, b)`. `String a` alone is a declaration.
+- **Longer command chains** -- `foo a b c`, Groovy's `foo(a).b(c)`,
+  reads as separate statements.
 - **Leading-operator line continuation** -- `a\n+ b` greedily joins
   as `a + b` rather than splitting into two statements. Idiomatic
   Groovy places continuation operators at the end of the previous

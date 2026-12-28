@@ -746,10 +746,9 @@ trait Named { }
       arguments: (argument_list)))
   (pipeline_statement
     body: (closure
-      (expression_statement
-        (identifier))
-      (expression_statement
-        (identifier))))
+      (command_chain
+        receiver: (identifier)
+        argument: (identifier))))
   (expression_statement
     (method_invocation
       function: (field_access

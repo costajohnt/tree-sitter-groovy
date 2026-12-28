@@ -2351,10 +2351,9 @@ foo bar(x)
       function: (identifier)
       arguments: (argument_list)))
   (line_comment)
-  (expression_statement
-    (identifier))
-  (expression_statement
-    (method_invocation
+  (command_chain
+    receiver: (identifier)
+    argument: (method_invocation
       function: (identifier)
       arguments: (argument_list
         (identifier)))))
@@ -2402,10 +2401,10 @@ int n
       (type_identifier))
     (variable_declarator
       name: (identifier)))
-  (expression_statement
-    (identifier))
-  (expression_statement
-    (identifier)))
+  (local_variable_declaration
+    type: (type_identifier)
+    (variable_declarator
+      name: (identifier))))
 
 ==================
 A postfix increment before a line with a generic type
@@ -2450,10 +2449,9 @@ xs.each {
         (closure_parameters
           (closure_parameter
             name: (identifier)))
-        (expression_statement
-          (identifier))
-        (expression_statement
-          (identifier))))))
+        (command_chain
+          receiver: (identifier)
+          argument: (identifier))))))
 
 ==================
 Lambdas assigned in the branches of an if
@@ -2634,9 +2632,8 @@ def k() {
     (identifier)
     (formal_parameters)
     (block
-      (expression_statement
-        (identifier))
-      (expression_statement
+      (command_chain
+        (identifier)
         (identifier))
       (expression_statement
         (parenthesized_expression
@@ -2685,9 +2682,8 @@ k { T f = b() ->
           (method_invocation
             (identifier)
             (argument_list))))
-      (expression_statement
-        (identifier))
-      (expression_statement
+      (command_chain
+        (identifier)
         (identifier)))))
 
 ==================
@@ -2774,9 +2770,8 @@ x = a
   (command_chain
     (identifier)
     (closure
-      (expression_statement
-        (identifier))
-      (expression_statement
+      (command_chain
+        (identifier)
         (method_invocation
           (identifier)
           (argument_list
