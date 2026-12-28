@@ -736,7 +736,7 @@ module.exports = grammar({
       prec(2, seq(
         field('receiver', $.identifier),
         choice(
-          seq($._command_closure_start, field('argument', $._expression)),
+          seq($._command_closure_start, field('argument', $.closure)),
           field('argument', $._command_argument),
         ),
         repeat($._command_later_argument),
@@ -2810,6 +2810,13 @@ module.exports = grammar({
       )),
       prec.left(PREC.POSTFIX, seq(
         field('function', $._expression),
+        field('closure', $.closure),
+      )),
+      // `f { }.g()`: the call is the first part of an expression. As a whole
+      // statement `f { }` is a command_chain.
+      prec(-1, seq(
+        field('function', $.identifier),
+        $._command_closure_start,
         field('closure', $.closure),
       )),
       // `new X()` then a closure: on the next line where a statement may end,
