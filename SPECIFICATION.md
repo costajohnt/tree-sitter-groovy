@@ -873,7 +873,7 @@ enum TokenType {
   TRAIT_KEYWORD,
   TYPE_ARGUMENTS_OPEN,    // §6.18 — `<` of type arguments on a value
   LESS_THAN,              // §6.18 — a comparison's `<` where type arguments could start
-  CLOSURE_DECLARATION_START, // §6.19 — zero-width, before a declaration with no value
+  CLOSURE_DECLARATION_START, // §6.19 — zero-width, before a declaration whose first name has no value
   COMMAND_CALL_START,     // §6.19 — zero-width, before `foo bar`
   COMMENT_BREAK,          // §6.16 — a comment that also ends the statement before it
   GROOVYDOC_BREAK,
@@ -1139,11 +1139,13 @@ expression. Not when a `,`, `=`, `:`, `->` or a third name follows the
 second name: `foo bar, baz` is a call without it, and a longer chain
 (`foo bar baz qux`) still reads as separate statements.
 
-CLOSURE_DECLARATION_START: a declaration with no value (`Foo bar`,
-`java.util.List l`, `int i`), when the first name's last part starts with a
-capital letter or it is a primitive type, as Groovy tells them apart, and
-the statement ends after the second name. `this.Foo bar`, `Foo.bar baz`
-and `_Foo bar` are calls.
+CLOSURE_DECLARATION_START: a declaration with no value for its first name
+(`Foo bar`, `java.util.List l`, `int i, j`, `Foo a, b = 1`), when the first
+name's last part starts with a capital letter or it is a primitive type, as
+Groovy tells them apart. The statement ends after the names, or the first
+one with a value has a value that ends on its line with its brackets
+closed. `this.Foo bar`, `Foo.bar baz`, `_Foo bar` and `Foo a, 1` are calls,
+and names before a `->` are a closure's parameters.
 
 ---
 

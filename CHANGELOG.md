@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ### Fixed
 
+- `int a, b` and `Foo a, b = 1` are declarations when the type's last part
+  starts with a capital letter or is a primitive, as in Groovy, and not
+  command calls. `foo a, b`, `Foo a, 1` and `{ Foo a, b -> }` read as before.
 - Long lines with many `#`, many `\/`, or many closures, calls, indexes or
   annotations that open and don't close parse in linear time. The scanner
   counted the column again at each `#`, and looked up to 4,000 steps ahead, or

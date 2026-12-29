@@ -244,8 +244,9 @@ including the no-initializer form (`String x`).
 **What the grammar does:** `String x`, `java.util.List l` and `int i`
 are declarations where the type's last part starts with a capital letter
 or is a primitive type, as Groovy tells them from a command call
-(`foo x`); see SPECIFICATION.md §6.19. `String a, b` with no value for
-`a` still reads as a command call.
+(`foo x`); see SPECIFICATION.md §6.19. So are `String a, b` and
+`String a, b = 1`, except where the first value goes on on the next line:
+that still reads as a command call.
 
 ---
 

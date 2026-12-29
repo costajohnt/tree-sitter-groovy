@@ -756,3 +756,150 @@ f { a { b } { c } }
           (closure
             (expression_statement
               (identifier))))))))
+
+==================
+A declaration of several names, the first with no value
+==================
+
+int a, b
+double e,
+  g, h
+java.util.List l, m // c
+Foo a, b = 1
+Foo a, b = c(1, 2), d
+x { Foo a, b }
+
+---
+
+(source_file
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier))
+    (variable_declarator
+      (identifier)))
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier))
+    (variable_declarator
+      (identifier))
+    (variable_declarator
+      (identifier)))
+  (local_variable_declaration
+    (qualified_type
+      (type_identifier)
+      (type_identifier)
+      (type_identifier))
+    (variable_declarator
+      (identifier))
+    (variable_declarator
+      (identifier)))
+  (line_comment)
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier))
+    (variable_declarator
+      (identifier)
+      (number_literal)))
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier))
+    (variable_declarator
+      (identifier)
+      (method_invocation
+        (identifier)
+        (argument_list
+          (number_literal)
+          (number_literal))))
+    (variable_declarator
+      (identifier)))
+  (command_chain
+    (identifier)
+    (closure
+      (local_variable_declaration
+        (type_identifier)
+        (variable_declarator
+          (identifier))
+        (variable_declarator
+          (identifier))))))
+
+==================
+Names that a closure takes, or that a call has as arguments
+==================
+
+x { Foo a, b -> c }
+x { int a, b = 2 -> c }
+x { Foo a, b
+  -> c }
+foo a, b
+Foo a, 1
+Foo a, b.c
+Foo a, b + 1
+Foo.bar a, b
+
+---
+
+(source_file
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (type_identifier)
+          (identifier))
+        (closure_parameter
+          (identifier)))
+      (expression_statement
+        (identifier))))
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (type_identifier)
+          (identifier))
+        (closure_parameter
+          (identifier)
+          (number_literal)))
+      (expression_statement
+        (identifier))))
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (type_identifier)
+          (identifier))
+        (closure_parameter
+          (identifier)))
+      (expression_statement
+        (identifier))))
+  (command_chain
+    (identifier)
+    (identifier)
+    (identifier))
+  (command_chain
+    (identifier)
+    (identifier)
+    (number_literal))
+  (command_chain
+    (identifier)
+    (identifier)
+    (field_access
+      (identifier)
+      (identifier)))
+  (command_chain
+    (identifier)
+    (identifier)
+    (binary_expression
+      (identifier)
+      (number_literal)))
+  (command_chain
+    (field_access
+      (identifier)
+      (identifier))
+    (identifier)
+    (identifier)))

@@ -369,8 +369,8 @@ module.exports = grammar({
     // after a space: `configurations.all (Configuration it) -> { }`. The
     // scanner finds the balanced `(…)` and then `->`; otherwise it is a call's.
     $._command_lambda_open,
-    // Zero-width: the statement is a declaration with no value, `Foo bar`, not a
-    // command call (see _closure_declaration).
+    // Zero-width: the statement is a declaration whose first name has no value,
+    // `Foo bar` or `Foo a, b = 1`, not a command call (see _closure_declaration).
     $._closure_declaration_start,
     // §3.2 — `!in` right before `[`, `(` or `{`, ending before it.
     $._not_in_open,
@@ -3144,10 +3144,12 @@ module.exports = grammar({
     // A statement that declares a name with no value, when the type's last part
     // starts with a capital letter or is a primitive: `Foo bar`, `java.util.List l`,
     // `int i`, as Groovy reads it. `foo bar` and `Foo.bar baz` are command calls.
+    // More names may follow, with or without a value: `int i, j`, `Foo a, b = 1`.
     _closure_declaration: $ => seq(
       $._closure_declaration_start,
       field('type', choice(alias($.identifier, $.type_identifier), $.qualified_type)),
       alias($._bare_declarator, $.variable_declarator),
+      repeat(seq(',', $.variable_declarator)),
     ),
 
     // prec.dynamic: each parameter before a `,` outweighs a declaration and a
