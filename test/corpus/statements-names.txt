@@ -364,6 +364,133 @@ Foo a
       (number_literal))))
 
 ==================
+A line that starts with a sign is a statement
+==================
+
+a || b
+-5 || 0
++9 || 1
+x = f a
+  + 'b'
+  - c
+foo a.b
+/* c */ -1
+return x // c
+++i
+
+---
+
+(source_file
+  (expression_statement
+    (binary_expression
+      (identifier)
+      (identifier)))
+  (expression_statement
+    (binary_expression
+      (unary_expression
+        (number_literal))
+      (number_literal)))
+  (expression_statement
+    (binary_expression
+      (unary_expression
+        (number_literal))
+      (number_literal)))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (command_chain
+        (identifier)
+        (identifier))))
+  (expression_statement
+    (unary_expression
+      (string_literal)))
+  (expression_statement
+    (unary_expression
+      (identifier)))
+  (command_chain
+    (identifier)
+    (field_access
+      (identifier)
+      (identifier)))
+  (block_comment)
+  (expression_statement
+    (unary_expression
+      (number_literal)))
+  (return_statement
+    (identifier))
+  (line_comment)
+  (expression_statement
+    (unary_update_expression
+      (identifier))))
+
+==================
+A sign in parentheses, brackets or after an operator goes on
+==================
+
+x = (a
+  - b)
+f(a
+  + b, [c
+  - d])
+x = a +
+  -b
+x = a \
+  - b
+x
+  -= b
+g { a, b
+  -> c }
+
+---
+
+(source_file
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (parenthesized_expression
+        (binary_expression
+          (identifier)
+          (identifier)))))
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list
+        (binary_expression
+          (identifier)
+          (identifier))
+        (list_literal
+          (binary_expression
+            (identifier)
+            (identifier))))))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (binary_expression
+        (identifier)
+        (unary_expression
+          (identifier)))))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (binary_expression
+        (identifier)
+        (identifier))))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (identifier)))
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (identifier))
+        (closure_parameter
+          (identifier)))
+      (expression_statement
+        (identifier)))))
+
+==================
 A block comment before a statement on its line ends the statement before it
 ==================
 

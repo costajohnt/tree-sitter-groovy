@@ -277,14 +277,19 @@ static bool is_capital(int32_t c) {
 enum AfterName {
     // The end of the statement.
     NAME_ENDS,
-    // The same, and the next line starts with a `+` or `-`, which an expression
-    // before it would take as its operator.
-    NAME_ENDS_BEFORE_SIGN,
     // The name's own arguments, closure, access or operator.
     NAME_GOES_ON,
     // `,`, `=`, `->`, `:` or a third name.
     NAME_OTHER,
 };
+
+// Whether the `+` or `-` that comes next starts an expression, as in `-b`, `--b` and
+// `+b`, and isn't `->`, `-=` or `+=`. Reads past it.
+static bool is_sign(TSLexer *lexer) {
+    int32_t c = lexer->lookahead;
+    lexer->advance(lexer, false);
+    return lexer->lookahead != '=' && !(c == '-' && lexer->lookahead == '>');
+}
 
 static enum AfterName after_name(TSLexer *lexer) {
     bool newline = false;
@@ -313,18 +318,22 @@ static enum AfterName after_name(TSLexer *lexer) {
     if (c == ',') {
         return NAME_OTHER;
     }
-    if (c == '=' || c == '-') {
+    if (c == '=') {
         lexer->advance(lexer, false);
-        if (c == '=' && lexer->lookahead != '=' && lexer->lookahead != '~') {
+        if (lexer->lookahead != '=' && lexer->lookahead != '~') {
             return NAME_OTHER;
         }
-        if (c == '-' && lexer->lookahead == '>') {
+        return newline ? NAME_ENDS : NAME_GOES_ON;
+    }
+    if (c == '-' || (c == '+' && newline)) {
+        bool sign = is_sign(lexer);
+        if (!sign && (newline || lexer->lookahead == '>')) {
             return NAME_OTHER;
         }
-        return !newline ? NAME_GOES_ON : c == '-' ? NAME_ENDS_BEFORE_SIGN : NAME_ENDS;
+        return newline ? NAME_ENDS : NAME_GOES_ON;
     }
     if (newline) {
-        return c == '+' ? NAME_ENDS_BEFORE_SIGN : NAME_ENDS;
+        return NAME_ENDS;
     }
     bool goes_on;
     if (c == ':' || c == '!') {
@@ -421,7 +430,7 @@ static bool finish_statement_start(TSLexer *lexer, const bool *valid_symbols, in
         type = true;
     }
     type = type && !self;
-    if (after != NAME_ENDS && after != (type ? NAME_ENDS_BEFORE_SIGN : NAME_GOES_ON)) {
+    if (after != NAME_ENDS && (type || after != NAME_GOES_ON)) {
         return false;
     }
     enum TokenType sym = type ? CLOSURE_DECLARATION_START : COMMAND_CALL_START;
@@ -857,6 +866,9 @@ static bool statement_after_comment(TSLexer *lexer) {
         unsigned len = read_word(lexer, word, sizeof(word));
         return lexer->lookahead != '=' && !(len == 2 && memcmp(word, "in", 2) == 0)
             && !(len == 10 && memcmp(word, "instanceof", 10) == 0);
+    }
+    if (c == '-' || c == '+') {
+        return is_sign(lexer);
     }
     return c == '(' || c == '[' || c == '~'
         || (is_ident_start(c) && !name_continues_line(lexer));
@@ -1886,6 +1898,13 @@ bool tree_sitter_groovy_external_scanner_scan(
                 }
                 lexer->result_symbol = LINE_BREAK;
                 return true;
+            }
+            // `a` then `-b`, `+b`, `--b` or `++b`: two statements. `->`, `-=` and
+            // `+=` go on from the line before.
+            if (lexer->lookahead == '-' || lexer->lookahead == '+') {
+                lexer->mark_end(lexer);
+                lexer->result_symbol = LINE_BREAK;
+                return is_sign(lexer);
             }
             // `c` then `?[x]` then `:y`, the ternary of Groovy 2.4 and 3 over lines;
             // no statement starts with `?`

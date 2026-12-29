@@ -735,6 +735,11 @@ scanner branches are avoided):
   two adjacent complete statements (`x()` then `y()`) need no explicit
   separator. Inside `(`/`[`/`{` a newline is likewise just whitespace,
   matching Groovy's rule.
+- A line that starts with `+`, `-`, `++` or `--` is a statement of its
+  own, as in Groovy: `x = 'a'` then `+ 'b'`, or a Spock row `-5 || 0`.
+  The scanner ends the statement before it with `_line_break`, also
+  after a block comment on that line. Not in parentheses or brackets,
+  after an operator, or before `->`, `-=` and `+=`.
 - **Semicolon** `;` is an optional, anonymous element of every
   statement list (`repeat(choice($._statement, ';'))`) and member list
   (`repeat(choice($._class_member, ';'))`). It never appears as a named
