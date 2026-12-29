@@ -442,7 +442,8 @@ static bool more_names(TSLexer *lexer) {
         }
         lexer->advance(lexer, false);
     }
-    if (budget == 0 || depth > 0 || last == ',' || last == '=') {
+    if (budget == 0 || depth > 0 || is_operator_char(last) || last == ',' || last == '?'
+        || last == ':' || last == '.' || last == '/') {
         return false;
     }
     skip_spaces(lexer);
