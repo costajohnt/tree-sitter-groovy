@@ -427,11 +427,13 @@ static bool more_names(TSLexer *lexer) {
         }
         if (c == '(' || c == '[' || c == '{') {
             depth++;
+            nest(&budget);
         } else if (c == ')' || c == ']' || c == '}') {
             if (depth == 0) {
                 return true;
             }
             depth--;
+            budget += NEST_COST;
         } else if (depth == 0 && (c == ';' || (last == '-' && c == '>'))) {
             return c == ';';
         }
