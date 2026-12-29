@@ -198,3 +198,24 @@ x = 1
       left: (identifier)
       right: (number_literal)))
   (line_comment))
+
+==================
+An include line that starts later in its line is no comment
+:error
+==================
+
+x = 1
+ #include ShellyUSA.ShellyUSA_Driver_Library
+
+---
+
+==================
+An include line after the shebang
+==================
+
+#!/usr/bin/env groovy
+#include a.b
+x = 1
+
+---
+

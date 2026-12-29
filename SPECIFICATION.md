@@ -995,6 +995,12 @@ after `/**`, so `/**/` (empty groovydoc) and `/***/` (immediate `*/`)
 both fail. A scanner-driven token simply consumes from the opener to
 the matching `*/` regardless of intermediate content.
 
+A Hubitat `#include ns.Library` line, which the hub expands before
+compiling, is a `LINE_COMMENT` when it starts at column 0. The scanner asks
+for the column at the first token of a line only, and otherwise after a
+whole `#include `: tree-sitter counts it from the start of the line each
+time, which on a long line with many `#` is quadratic.
+
 ### 6.7 COMMAND_NAMED_KEY — implementation contract
 
 Emitted only where a command chain argument may start, and never during
@@ -1030,8 +1036,8 @@ during error recovery. Skips spaces and tabs but not newlines, then emits
 when the next character is `{`. Not when an access, an operator or more
 arguments follow the closure: `f { }.g()` is `f({ }).g()`, and
 `thrownException { f() } instanceof X` tests the call's result. The look
-past the closure has a budget of steps; where it runs out, the closure is
-the argument.
+past the closure has a budget of steps, of which each nested `{` holds a part
+until it closes; where it runs out, the closure is the argument.
 
 ### 6.11 CALL_OPEN — implementation contract
 
