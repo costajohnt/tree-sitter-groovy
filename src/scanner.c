@@ -921,21 +921,29 @@ static bool else_follows(TSLexer *lexer) {
     return read_word(lexer, word, sizeof(word)) == 4 && memcmp(word, "else", 4) == 0;
 }
 
-// Skips whitespace; true when a line ended in it.
-static bool skip_whitespace(TSLexer *lexer) {
-    bool newline = false;
+// The line ends in skipped whitespace, as bits: 0 when it held none.
+#define ENDS_CR 1
+#define ENDS_LF 2
+
+static inline unsigned line_end(int32_t c) {
+    return c == '\n' ? ENDS_LF : c == '\r' ? ENDS_CR : 0;
+}
+
+// Skips whitespace; returns the line ends in it.
+static unsigned skip_whitespace(TSLexer *lexer) {
+    unsigned newline = 0;
     while (is_whitespace(lexer->lookahead)) {
-        newline |= lexer->lookahead == '\n' || lexer->lookahead == '\r';
+        newline |= line_end(lexer->lookahead);
         lexer->advance(lexer, true);
     }
     return newline;
 }
 
-// Skips whitespace and `\` line continuations; true when a line ended in
+// Skips whitespace and `\` line continuations; returns the line ends in
 // the whitespace (a continued line doesn't count). Sets *stray when a `\`
 // that continues no line was skipped: no token may start after it.
-static bool skip_whitespace_and_continuations(TSLexer *lexer, bool *stray) {
-    bool newline = false;
+static unsigned skip_whitespace_and_continuations(TSLexer *lexer, bool *stray) {
+    unsigned newline = 0;
     for (;;) {
         newline |= skip_whitespace(lexer);
         if (lexer->lookahead != '\\') {
@@ -1107,8 +1115,8 @@ bool tree_sitter_groovy_external_scanner_scan(
     const bool *valid_symbols
 ) {
     (void)payload;
-    // whether the whitespace skipped before the token held a line end
-    bool newline = false;
+    // the line ends in the whitespace skipped before the token
+    unsigned newline = 0;
 
     // SPECIFICATION.md §5.7 — inside a string body `//` and `/*` are text,
     // never a comment; the grammar's text tokens take them.
@@ -1446,8 +1454,13 @@ bool tree_sitter_groovy_external_scanner_scan(
         }
         if (lexer->lookahead == '@') {
             lexer->mark_end(lexer);
-            while (lexer->lookahead == '@') {
+            // The look starts again at each annotation, so it ends after 64 of them, and
+            // at an `@` without a name.
+            for (unsigned count = 0; lexer->lookahead == '@'; count++) {
                 advance(lexer);
+                if (count == 64 || !is_ident_start(lexer->lookahead)) {
+                    return false;
+                }
                 while (is_ident_part(lexer->lookahead) || lexer->lookahead == '.') {
                     advance(lexer);
                 }
@@ -1784,7 +1797,7 @@ bool tree_sitter_groovy_external_scanner_scan(
             if (lexer->lookahead == ' ' || lexer->lookahead == '\t'
                 || (!valid_symbols[LINE_BREAK]
                     && (lexer->lookahead == '\n' || lexer->lookahead == '\r'))) {
-                newline |= lexer->lookahead == '\n' || lexer->lookahead == '\r';
+                newline |= line_end(lexer->lookahead);
                 lexer->advance(lexer, true);
             } else if (lexer->lookahead == '\\') {
                 lexer->advance(lexer, true);
@@ -2210,14 +2223,15 @@ bool tree_sitter_groovy_external_scanner_scan(
     newline |= skip_whitespace_and_continuations(lexer, &stray);
     // SPECIFICATION.md §6.6 — a Hubitat `#include ns.Library` line, which
     // the hub expands before compiling, is read as a line comment when it
-    // starts at column 0, so the rest of the file still parses. The column is counted
-    // from the line's start each time, which is quadratic in a line with many `#`: only
-    // the first token of a line asks at once, and any other `#include `, an error in
-    // Groovy (or the first line of a file after a byte order mark), takes the rest of
-    // its line with it.
+    // starts at column 0, so the rest of the file still parses. Unless a line feed was
+    // just skipped, tree-sitter counts the column from the start of the line, which is
+    // quadratic in a line with many `#`: only the first token of a line asks at once, and
+    // any other `#include `, an error in Groovy (or the first line of a file after a byte
+    // order mark), takes the rest of its line with it. A lone `\r` starts no new line for
+    // tree-sitter, so a `#` after one is never at column 0.
     if (!stray && lexer->lookahead == '#' && valid_symbols[LINE_COMMENT]) {
         bool first = newline || lexer->is_at_included_range_start(lexer);
-        if (first && lexer->get_column(lexer) != 0) {
+        if (first && (newline == ENDS_CR || lexer->get_column(lexer) != 0)) {
             return false;
         }
         for (const char *p = "#include "; *p; p++) {
@@ -2227,9 +2241,21 @@ bool tree_sitter_groovy_external_scanner_scan(
             advance(lexer);
         }
         first = first || lexer->get_column(lexer) == 9;
-        while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
+        while (!lexer->eof(lexer) && lexer->lookahead != '\n') {
+            // The comment ends at a `\r`. The error goes on past a lone one, to where
+            // tree-sitter's line ends, so that no more of this line is counted.
+            if (lexer->lookahead == '\r') {
+                lexer->mark_end(lexer);
+                advance(lexer);
+                if (first || lexer->lookahead == '\n') {
+                    lexer->result_symbol = first ? LINE_COMMENT : ERROR_SENTINEL;
+                    return true;
+                }
+                continue;
+            }
             advance(lexer);
         }
+        lexer->mark_end(lexer);
         lexer->result_symbol = first ? LINE_COMMENT : ERROR_SENTINEL;
         return true;
     }

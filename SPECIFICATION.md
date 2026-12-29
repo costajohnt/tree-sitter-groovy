@@ -999,7 +999,8 @@ A Hubitat `#include ns.Library` line, which the hub expands before
 compiling, is a `LINE_COMMENT` when it starts at column 0. The scanner asks
 for the column at the first token of a line only, and otherwise after a
 whole `#include `: tree-sitter counts it from the start of the line each
-time, which on a long line with many `#` is quadratic.
+time, which on a long line with many `#` is quadratic. An `#include ` that
+starts later in its line is an error up to the end of the line.
 
 ### 6.7 COMMAND_NAMED_KEY — implementation contract
 

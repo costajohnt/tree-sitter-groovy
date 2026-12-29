@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning 2.0.0](https://semver.org/spec/
 
 ### Fixed
 
+- Long lines with many `#`, many `\/`, or many closures, calls, indexes or
+  annotations that open and don't close parse in linear time. The scanner
+  counted the column again at each `#`, and looked up to 4,000 steps ahead, or
+  without a limit, at each of the others. An `#include ` that starts later in
+  its line is now an error up to the end of that line.
 - A GString `${ }` body may hold declarations and loops: `"${ def v = 1; v }"`, `"${ for (i in x) {} }"`, `while`, `do` and `try`, as in Groovy.
 - Annotations may follow modifiers on a script variable, a local, a field or a constructor-shaped method: `static @Field x = 1`, `final @Deprecated x = 1`, `static @Deprecated f() {}`.
 - A comment may follow a `\` line continuation: `a || \` then `// c` on the next line.

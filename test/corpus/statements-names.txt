@@ -719,8 +719,40 @@ A closure with nested ones is part of the call that goes on after it
 ==================
 
 f { a { b { c { d } } } }.g()
-f { a { b { c { d } } } } g
 f { a { b } { c } }
 
 ---
 
+(source_file
+  (expression_statement
+    (method_invocation
+      (field_access
+        (method_invocation
+          (identifier)
+          (closure
+            (command_chain
+              (identifier)
+              (closure
+                (command_chain
+                  (identifier)
+                  (closure
+                    (command_chain
+                      (identifier)
+                      (closure
+                        (expression_statement
+                          (identifier))))))))))
+        (identifier))
+      (argument_list)))
+  (command_chain
+    (identifier)
+    (closure
+      (expression_statement
+        (method_invocation
+          (method_invocation
+            (identifier)
+            (closure
+              (expression_statement
+                (identifier))))
+          (closure
+            (expression_statement
+              (identifier))))))))

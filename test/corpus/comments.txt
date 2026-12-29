@@ -219,3 +219,10 @@ x = 1
 
 ---
 
+(source_file
+  (shebang)
+  (line_comment)
+  (expression_statement
+    (assignment_expression
+      left: (identifier)
+      right: (number_literal))))
