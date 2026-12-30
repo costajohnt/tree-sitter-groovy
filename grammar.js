@@ -994,8 +994,10 @@ module.exports = grammar({
     // enclosing statement list (§5.10) and the `else` is severed. It
     // sits outside the else clause so the no-else form (`if (x) a();
     // b()`) does not require an `else` after eating the `;`.
-    // A lone `;` is an empty body too, here and in every loop, as in Groovy 3
-    // to 5: `if (x);`, `if (x) a(); else;`, `for (i in x);`, `do ; while (x)`.
+    // Groovy 3 to 5 also take a lone `;` as either body, `if (x);` and
+    // `if (x) a(); else;`, as every loop here does. Not read: each of the two
+    // gives the lexer three more states, however it is written, and gcc's code
+    // for it then takes 6% more instructions to parse a file.
     if_statement: $ => prec.right(seq(
       'if',
       '(',
@@ -1013,12 +1015,11 @@ module.exports = grammar({
         alias($._bare_name_command, $.command_chain),
         alias($._bare_cast_command, $.command_chain),
         alias($._bare_operator_command, $.command_chain),
-        ';',
       )),
       optional(';'),
       optional(seq(
         'else',
-        field('alternative', choice($.block, $._statement, ';')),
+        field('alternative', choice($.block, $._statement)),
       )),
     )),
 

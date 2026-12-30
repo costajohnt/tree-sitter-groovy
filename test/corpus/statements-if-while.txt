@@ -511,3 +511,25 @@ else if (d)
         (method_invocation
           function: (identifier)
           arguments: (argument_list))))))
+
+==================
+do-while with an empty body
+==================
+
+do ; while (a)
+do
+  ;
+while (b)
+c()
+
+---
+
+(source_file
+  (do_while_statement
+    (identifier))
+  (do_while_statement
+    (identifier))
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list))))

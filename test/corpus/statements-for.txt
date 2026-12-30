@@ -483,3 +483,35 @@ for (def (int i, int j) = [0, 0]; i < 5; i++) {}
     update: (update_expression
       operand: (identifier))
     body: (block)))
+
+==================
+for-in with an empty body
+==================
+
+for (i in x);
+for (def i : x) ;
+if (a) for (i in b); else c()
+c()
+
+---
+
+(source_file
+  (for_in_statement
+    (identifier)
+    (identifier))
+  (for_in_statement
+    (identifier)
+    (identifier))
+  (if_statement
+    (identifier)
+    (for_in_statement
+      (identifier)
+      (identifier))
+    (expression_statement
+      (method_invocation
+        (identifier)
+        (argument_list))))
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list))))

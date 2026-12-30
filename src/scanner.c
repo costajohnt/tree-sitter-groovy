@@ -962,6 +962,28 @@ static bool scan_command_closure(TSLexer *lexer, const bool *valid_symbols) {
         || !expression_goes_on(lexer, &budget);
 }
 
+// At a `<`, whether it opens a method's type parameters with a bound, `<T extends B>`.
+// No comparison holds an `extends`; `x = 1` then `<T> T f() { }` is an error in Groovy.
+static bool bounded_type_parameters(TSLexer *lexer) {
+    unsigned budget = 400;
+    advance(lexer);
+    while (skip_step(lexer, &budget)) {
+        int32_t c = lexer->lookahead;
+        if (is_ident_start(c)) {
+            char word[12];
+            unsigned len = read_word(lexer, word, sizeof(word));
+            if (len == 7 && memcmp(word, "extends", 7) == 0) {
+                return true;
+            }
+        } else if (c == ',' || c == '@' || c == '.' || is_whitespace(c)) {
+            advance(lexer);
+        } else {
+            return false;
+        }
+    }
+    return false;
+}
+
 // Whether a statement starts on the line after the block comment just read, past
 // more of them: what `_line_break` would find there without the comments.
 static bool statement_after_comment(TSLexer *lexer) {
@@ -997,6 +1019,9 @@ static bool statement_after_comment(TSLexer *lexer) {
     }
     if (c == '-' || c == '+') {
         return is_sign(lexer);
+    }
+    if (c == '<') {
+        return bounded_type_parameters(lexer);
     }
     return c == '(' || c == '[' || c == '~'
         || (is_ident_start(c) && !name_continues_line(lexer));
@@ -2049,6 +2074,12 @@ bool tree_sitter_groovy_external_scanner_scan(
                 lexer->mark_end(lexer);
                 lexer->result_symbol = LINE_BREAK;
                 return is_sign(lexer);
+            }
+            // `int a = 1` then `<T extends B> T f(T x) { }`: a field and a method.
+            if (lexer->lookahead == '<') {
+                lexer->mark_end(lexer);
+                lexer->result_symbol = LINE_BREAK;
+                return bounded_type_parameters(lexer);
             }
             // `c` then `?[x]` then `:y`, the ternary of Groovy 2.4 and 3 over lines;
             // no statement starts with `?`

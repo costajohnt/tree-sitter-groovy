@@ -3512,6 +3512,10 @@
         "required": true,
         "types": [
           {
+            "type": ";",
+            "named": false
+          },
+          {
             "type": "annotation_type_declaration",
             "named": true
           },
@@ -4846,6 +4850,10 @@
         "multiple": false,
         "required": true,
         "types": [
+          {
+            "type": ";",
+            "named": false
+          },
           {
             "type": "annotation_type_declaration",
             "named": true
