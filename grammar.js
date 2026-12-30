@@ -3149,7 +3149,12 @@ module.exports = grammar({
       $._closure_declaration_start,
       field('type', choice(alias($.identifier, $.type_identifier), $.qualified_type)),
       alias($._bare_declarator, $.variable_declarator),
-      repeat(seq(',', $.variable_declarator)),
+      // Not `$.variable_declarator`: that gives the lexer three more states, and
+      // gcc's code for it then takes 6% more instructions to parse a file.
+      repeat(seq(',', choice(
+        alias($._bare_declarator, $.variable_declarator),
+        alias($._initialized_declarator, $.variable_declarator),
+      ))),
     ),
 
     // prec.dynamic: each parameter before a `,` outweighs a declaration and a
