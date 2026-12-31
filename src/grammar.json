@@ -643,8 +643,17 @@
                 "type": "FIELD",
                 "name": "argument",
                 "content": {
-                  "type": "SYMBOL",
-                  "name": "_command_trailing_argument"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_command_trailing_argument"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "spread_arguments"
+                    }
+                  ]
                 }
               },
               {
@@ -5569,6 +5578,13 @@
                       {
                         "type": "STRING",
                         "value": "def"
+                      },
+                      {
+                        "type": "REPEAT",
+                        "content": {
+                          "type": "SYMBOL",
+                          "name": "_modifier"
+                        }
                       },
                       {
                         "type": "FIELD",
@@ -16232,8 +16248,22 @@
               "type": "FIELD",
               "name": "name",
               "content": {
-                "type": "SYMBOL",
-                "name": "identifier"
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "identifier"
+                  },
+                  {
+                    "type": "ALIAS",
+                    "content": {
+                      "type": "STRING",
+                      "value": "as"
+                    },
+                    "named": true,
+                    "value": "identifier"
+                  }
+                ]
               }
             },
             {
@@ -16307,8 +16337,22 @@
                 "type": "FIELD",
                 "name": "name",
                 "content": {
-                  "type": "SYMBOL",
-                  "name": "identifier"
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "identifier"
+                    },
+                    {
+                      "type": "ALIAS",
+                      "content": {
+                        "type": "STRING",
+                        "value": "as"
+                      },
+                      "named": true,
+                      "value": "identifier"
+                    }
+                  ]
                 }
               },
               {
@@ -18197,6 +18241,10 @@
                   {
                     "type": "SYMBOL",
                     "name": "return_statement"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "throw_statement"
                   },
                   {
                     "type": "STRING",
