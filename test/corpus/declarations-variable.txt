@@ -1412,3 +1412,57 @@ x { def final int y, z -> y }
           (identifier)))
       (expression_statement
         (identifier)))))
+
+==================
+Local variable with a modifier, a type and no value
+==================
+
+def f() {
+    private String a
+    a = 1
+    static int b, c = 2
+    private final A.B d
+    protected List<String> e
+}
+private String g() { }
+
+---
+
+(source_file
+  (method_declaration
+    (identifier)
+    (formal_parameters)
+    (block
+      (local_variable_declaration
+        (type_identifier)
+        (variable_declarator
+          (identifier)))
+      (expression_statement
+        (assignment_expression
+          (identifier)
+          (number_literal)))
+      (local_variable_declaration
+        (type_identifier)
+        (variable_declarator
+          (identifier))
+        (variable_declarator
+          (identifier)
+          (number_literal)))
+      (local_variable_declaration
+        (qualified_type
+          (type_identifier)
+          (type_identifier))
+        (variable_declarator
+          (identifier)))
+      (local_variable_declaration
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (type_identifier)))
+        (variable_declarator
+          (identifier)))))
+  (method_declaration
+    (type_identifier)
+    (identifier)
+    (formal_parameters)
+    (block)))

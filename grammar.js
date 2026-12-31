@@ -1915,6 +1915,15 @@ module.exports = grammar({
         $._initialized_declarator,
         repeat(seq(',', $._initialized_declarator)),
       )),
+      // After a modifier and a type no declarator needs a value either:
+      // `private String a`, `static int a, b = 1`.
+      prec.dynamic(1, seq(
+        choice('public', 'protected', 'private', 'static'),
+        repeat($._modifier),
+        field('type', $._type),
+        alias($._bare_declarator, $.variable_declarator),
+        repeat(seq(',', $.variable_declarator)),
+      )),
       // The same with no type, a dynamically typed local in Groovy 2.4, 3 and
       // 4: `private static final X = 1`, `static final Y = 2`, `private z = 3`.
       // The token after the first name decides: `=` here, a name for the
