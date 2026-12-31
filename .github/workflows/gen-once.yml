@@ -1,0 +1,28 @@
+name: Generate parser once
+on:
+  push:
+    branches: [gen/dogfood-forms]
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [no-gen, no-throw, no-as, no-spread, only-gen, only-throw, only-as, only-spread]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: |
+          sudo fallocate -l 24G /mnt/gen.swap; sudo chmod 600 /mnt/gen.swap; sudo mkswap /mnt/gen.swap; sudo swapon /mnt/gen.swap
+          npm ci --ignore-scripts && (cd node_modules/tree-sitter-cli && node install.js)
+          cp variants/${{ matrix.v }}.js grammar.js; rm src/parser.c; node_modules/.bin/tree-sitter generate > /dev/null
+          echo "RESULT ${{ matrix.v }} $(grep -m1 'define STATE_COUNT' src/parser.c) lex $(awk '/^static bool ts_lex\(/,/^}/' src/parser.c | grep -c '    case ')"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.v }}
+          path: src
