@@ -2433,3 +2433,21 @@ b
     (string_literal))
   (expression_statement
     (identifier)))
+
+================================================================================
+Command call with a spread first argument
+================================================================================
+
+foo *args, 'x'
+a.b *args, *more
+if (c) foo *args, 'x'
+xs.each { foo *args, it }
+foo * args
+foo *args.b(), x: 1
+x = a * b
+foo *[1, 2],
+  3
+
+--------------------------------------------------------------------------------
+
+(source_file)

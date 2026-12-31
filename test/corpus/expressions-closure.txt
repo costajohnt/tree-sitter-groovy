@@ -1752,3 +1752,14 @@ def "t"() {
         (binary_expression
           left: (number_literal)
           right: (number_literal))))))
+
+================================================================================
+Closure parameter named as with a name as its default
+================================================================================
+
+{ String h, String as = method -> f(as) }
+{ as = x -> as }
+
+--------------------------------------------------------------------------------
+
+(source_file)

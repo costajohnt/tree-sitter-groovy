@@ -916,3 +916,17 @@ f(a<b,
         (binary_expression
           left: (identifier)
           right: (identifier))))))
+
+================================================================================
+Method with a modifier between def and its type parameters
+================================================================================
+
+class A {
+  def static <T> T f(T t) { t }
+  def private static <T, U> Map<T, U> g() { null }
+}
+def static <T> T h(T t) { t }
+
+--------------------------------------------------------------------------------
+
+(source_file)
