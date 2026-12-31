@@ -348,3 +348,49 @@ def v = a[b ? c : d]
           condition: (identifier)
           consequence: (identifier)
           alternative: (identifier))))))
+
+==================
+Comma after the last index
+==================
+
+x[1,]
+new Server()[
+  port: 1,
+  handler: {
+    run()
+  },
+].start()
+render [a: 1,]
+
+---
+
+(source_file
+  (expression_statement
+    (subscript_expression
+      (identifier)
+      (number_literal)))
+  (expression_statement
+    (method_invocation
+      (field_access
+        (subscript_expression
+          (object_creation_expression
+            (type_identifier)
+            (argument_list))
+          (named_argument
+            (identifier)
+            (number_literal))
+          (named_argument
+            (identifier)
+            (closure
+              (expression_statement
+                (method_invocation
+                  (identifier)
+                  (argument_list))))))
+        (identifier))
+      (argument_list)))
+  (expression_statement
+    (subscript_expression
+      (identifier)
+      (named_argument
+        (identifier)
+        (number_literal)))))

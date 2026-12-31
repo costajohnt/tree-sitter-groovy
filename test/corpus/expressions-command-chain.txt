@@ -1245,11 +1245,10 @@ String-headed command call with several arguments
         value: (identifier)))
     argument: (identifier)
     argument: (number_literal))
-  (expression_statement
-    (string_literal
-      (string_fragment)))
-  (expression_statement
-    (identifier))
+  (command_chain
+    receiver: (string_literal
+      (string_fragment))
+    argument: (identifier))
   (command_chain
     receiver: (string_literal
       (string_fragment))
@@ -2244,3 +2243,193 @@ foo { a b /* c */ }
         receiver: (identifier)
         argument: (identifier))
       (block_comment))))
+
+==================
+Named arguments with a key in parentheses
+==================
+
+href 'page', (TITLE): 'Back', (TEXT): text
+href 'page', required: true, (a.b): c ?: 'd',
+  params: [(A): b]
+page.href name, (TITLE): 'Back'
+x = href 'page', ("a" + b): 1
+if (x) href 'page', (TITLE): 'Back'
+else href 'home', (TITLE): 'Home'
+
+---
+
+(source_file
+  (command_chain
+    (identifier)
+    (string_literal)
+    (named_argument
+      (parenthesized_expression
+        (identifier))
+      (string_literal))
+    (named_argument
+      (parenthesized_expression
+        (identifier))
+      (identifier)))
+  (command_chain
+    (identifier)
+    (string_literal)
+    (named_argument
+      (identifier)
+      (boolean_literal))
+    (named_argument
+      (parenthesized_expression
+        (field_access
+          (identifier)
+          (identifier)))
+      (elvis_expression
+        (identifier)
+        (string_literal)))
+    (named_argument
+      (identifier)
+      (map_literal
+        (map_entry
+          (parenthesized_expression
+            (identifier))
+          (identifier)))))
+  (command_chain
+    (field_access
+      (identifier)
+      (identifier))
+    (identifier)
+    (named_argument
+      (parenthesized_expression
+        (identifier))
+      (string_literal)))
+  (expression_statement
+    (assignment_expression
+      (identifier)
+      (command_chain
+        (identifier)
+        (string_literal)
+        (named_argument
+          (parenthesized_expression
+            (binary_expression
+              (string_literal
+                (string_fragment))
+              (identifier)))
+          (number_literal)))))
+  (if_statement
+    (identifier)
+    (command_chain
+      (identifier)
+      (string_literal)
+      (named_argument
+        (parenthesized_expression
+          (identifier))
+        (string_literal)))
+    (command_chain
+      (identifier)
+      (string_literal)
+      (named_argument
+        (parenthesized_expression
+          (identifier))
+        (string_literal)))))
+
+==================
+Parentheses after a comma that are no key
+==================
+
+f 'a', (b)
+f 'a', (b), c
+f 'a', (b) + 1
+f 'a', (b) ? c : d
+f 'a', (String) b
+f 'a', (b) -> c
+
+---
+
+(source_file
+  (command_chain
+    (identifier)
+    (string_literal)
+    (parenthesized_expression
+      (identifier)))
+  (command_chain
+    (identifier)
+    (string_literal)
+    (parenthesized_expression
+      (identifier))
+    (identifier))
+  (command_chain
+    (identifier)
+    (string_literal)
+    (parenthesized_type_cast
+      (type_identifier)
+      (unary_expression
+        (number_literal))))
+  (command_chain
+    (identifier)
+    (string_literal)
+    (ternary_expression
+      (parenthesized_expression
+        (identifier))
+      (identifier)
+      (identifier)))
+  (command_chain
+    (identifier)
+    (string_literal)
+    (parenthesized_type_cast
+      (type_identifier)
+      (identifier)))
+  (command_chain
+    (identifier)
+    (string_literal)
+    (lambda_expression
+      (formal_parameters
+        (formal_parameter
+          (identifier)))
+      (identifier))))
+
+==================
+A name after a quoted command name
+==================
+
+'error-code' key
+if (x)
+  'error-code' key
+else
+  'exception-type' key
+x.each {
+  "$it" key
+  'location' page
+}
+'a'
+b
+
+---
+
+(source_file
+  (command_chain
+    (string_literal)
+    (identifier))
+  (if_statement
+    (identifier)
+    (command_chain
+      (string_literal)
+      (identifier))
+    (command_chain
+      (string_literal)
+      (identifier)))
+  (expression_statement
+    (method_invocation
+      (field_access
+        (identifier)
+        (identifier))
+      (closure
+        (command_chain
+          (string_literal
+            (gstring_dollar_interpolation
+              (identifier)))
+          (identifier))
+        (command_chain
+          (string_literal)
+          (identifier)))))
+  (expression_statement
+    (string_literal))
+  (expression_statement
+    (identifier)))

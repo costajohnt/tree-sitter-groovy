@@ -1146,3 +1146,269 @@ if (c) { in = 1 }
         (assignment_expression
           left: (identifier)
           right: (number_literal))))))
+
+==================
+Modifiers after def on a local variable
+==================
+
+def private a = 1
+def static b
+def private static final C = 1, D = 2
+def final static e = 1
+final def private f = 1
+def transient g = sh script: 'x'
+
+---
+
+(source_file
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)
+      (number_literal)))
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)))
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)
+      (number_literal))
+    (variable_declarator
+      (identifier)
+      (number_literal)))
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)
+      (number_literal)))
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)
+      (number_literal)))
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)
+      (command_chain
+        (identifier)
+        (named_argument
+          (identifier)
+          (string_literal))))))
+
+==================
+Modifiers and a type after def on a local variable
+==================
+
+def final A.B a = g()
+def final String b = 'x'
+def private String c = 'x', d
+def final String e
+def private List<String> f = []
+def static int[] g
+
+---
+
+(source_file
+  (local_variable_declaration
+    (qualified_type
+      (type_identifier)
+      (type_identifier))
+    (variable_declarator
+      (identifier)
+      (method_invocation
+        (identifier)
+        (argument_list))))
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier)
+      (string_literal)))
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier)
+      (string_literal))
+    (variable_declarator
+      (identifier)))
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier)))
+  (local_variable_declaration
+    (generic_type
+      (type_identifier)
+      (type_arguments
+        (type_identifier)))
+    (variable_declarator
+      (identifier)
+      (list_literal)))
+  (local_variable_declaration
+    (array_type
+      (type_identifier))
+    (variable_declarator
+      (identifier))))
+
+==================
+Modifiers after def in a method, a closure and a braceless body
+==================
+
+def f() {
+  def private a = 1
+  def static b
+  g()
+}
+x.each {
+  def private a = it
+  def final B.C b = a
+}
+if (x)
+  def private a = 1
+
+---
+
+(source_file
+  (method_declaration
+    (identifier)
+    (formal_parameters)
+    (block
+      (local_variable_declaration
+        (variable_declarator
+          (identifier)
+          (number_literal)))
+      (local_variable_declaration
+        (variable_declarator
+          (identifier)))
+      (expression_statement
+        (method_invocation
+          (identifier)
+          (argument_list)))))
+  (expression_statement
+    (method_invocation
+      (field_access
+        (identifier)
+        (identifier))
+      (closure
+        (local_variable_declaration
+          (variable_declarator
+            (identifier)
+            (identifier)))
+        (local_variable_declaration
+          (qualified_type
+            (type_identifier)
+            (type_identifier))
+          (variable_declarator
+            (identifier)
+            (identifier))))))
+  (if_statement
+    (identifier)
+    (local_variable_declaration
+      (variable_declarator
+        (identifier)
+        (number_literal)))))
+
+==================
+Modifiers before def on a local variable
+==================
+
+private def a = 1
+static def b
+private static def String c = 'x'
+final private def d = 1
+def f() {
+  private def a = 1
+  protected def b
+}
+
+---
+
+(source_file
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)
+      (number_literal)))
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)))
+  (local_variable_declaration
+    (type_identifier)
+    (variable_declarator
+      (identifier)
+      (string_literal)))
+  (local_variable_declaration
+    (variable_declarator
+      (identifier)
+      (number_literal)))
+  (method_declaration
+    (identifier)
+    (formal_parameters)
+    (block
+      (local_variable_declaration
+        (variable_declarator
+          (identifier)
+          (number_literal)))
+      (local_variable_declaration
+        (variable_declarator
+          (identifier))))))
+
+==================
+def and modifiers that start something else
+==================
+
+def private a() { }
+def private String b() { }
+def static "c d"() { }
+class E {
+  def private f = 1
+  def static g() { }
+  private def h
+}
+x { def final y -> y }
+x { def final int y, z -> y }
+
+---
+
+(source_file
+  (method_declaration
+    (identifier)
+    (formal_parameters)
+    (block))
+  (method_declaration
+    (type_identifier)
+    (identifier)
+    (formal_parameters)
+    (block))
+  (method_declaration
+    (quoted_identifier
+      (string_fragment))
+    (formal_parameters)
+    (block))
+  (class_declaration
+    (identifier)
+    (class_body
+      (field_declaration
+        (variable_declarator
+          (identifier)
+          (number_literal)))
+      (method_declaration
+        (identifier)
+        (formal_parameters)
+        (block))
+      (field_declaration
+        (variable_declarator
+          (identifier)))))
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (identifier)))
+      (expression_statement
+        (identifier))))
+  (command_chain
+    (identifier)
+    (closure
+      (closure_parameters
+        (closure_parameter
+          (type_identifier)
+          (identifier))
+        (closure_parameter
+          (identifier)))
+      (expression_statement
+        (identifier)))))

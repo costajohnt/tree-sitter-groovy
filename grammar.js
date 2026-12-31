@@ -416,6 +416,8 @@ module.exports = grammar({
   conflicts: $ => [
     // `final def x` / `final x = 1` in a block vs. a modified member at top level.
     [$._modifier, $.local_variable_declaration],
+    // `{ def final x`: a closure's parameter, or a declaration in its body or a block.
+    [$._modifier, $.closure_parameter],
     // `for (final int i; …)`: the for loop's bare declaration or a `final`
     // typed declaration, which read the same.
     [$._for_bare_declaration, $.local_variable_declaration],
@@ -573,6 +575,7 @@ module.exports = grammar({
     // §5.5 — `assert x = cmd a, 'k': v`: a quoted named argument, or the
     // assert's message after `:`.
     [$._command_quoted_named_argument, $._expression],
+    [$._command_parenthesized_named_argument, $._expression],
 
     // §5.8 — `{ a = 1` is a closure parameter with a default value or a
     // closure body's assignment; `->` decides.
@@ -791,9 +794,9 @@ module.exports = grammar({
         field('argument', alias($._command_keyword_argument, $.identifier)),
       ),
       // `if (c) a.b key` then `else`: a name alone after a dotted receiver,
-      // with the statement ending after it.
+      // with the statement ending after it. Or after a quoted one: `'error-code' key`.
       seq(
-        field('receiver', $.field_access),
+        field('receiver', choice($.field_access, $.string_literal)),
         $._command_name,
       ),
     )),
@@ -858,6 +861,7 @@ module.exports = grammar({
       $._expression,
       alias($._command_named_argument, $.named_argument),
       alias($._command_quoted_named_argument, $.named_argument),
+      alias($._command_parenthesized_named_argument, $.named_argument),
       $.spread_arguments,
     ))),
 
@@ -881,6 +885,14 @@ module.exports = grammar({
     // So does a number, `select 1: -1`, `select 1.5: 2, 3: 4`.
     _command_quoted_named_argument: $ => seq(
       field('key', choice($.string_literal, $.number_literal)),
+      ':',
+      field('value', $._expression),
+    ),
+
+    // A key in parentheses, after a comma only: `href 'page', (TITLE): 'Back'`. Groovy
+    // rejects it as the first argument.
+    _command_parenthesized_named_argument: $ => seq(
+      field('key', $.parenthesized_expression),
       ':',
       field('value', $._expression),
     ),
@@ -1646,12 +1658,14 @@ module.exports = grammar({
     // on framework-facing methods), optional type, optional varargs
     // marker (`Type... name`), and optional default value
     // (`name = expr`).
-    // `final` is the one modifier a parameter takes, as in Java.
+    // `final` is the one modifier a parameter takes, as in Java. Groovy 4 reads others
+    // too: `Server(private Log log)`. Only one, as `private final` here gives the lexer
+    // three more states, and gcc's code for it then takes 13% longer to parse a file.
     // `def` may stand before the type, or for it: `def Object x`, `def x`.
     formal_parameter: $ => seq(
       repeat($.annotation),
       // annotations may follow `final`: `final @DelegatesTo(X) Closure c`
-      optional(seq('final', repeat($.annotation))),
+      optional(seq(choice('final', 'private', 'protected', 'public', 'static'), repeat($.annotation))),
       optional('def'),
       optional(field('type', choice($._type, $.varargs_type))),
       field('name', $.identifier),
@@ -1819,14 +1833,48 @@ module.exports = grammar({
     local_variable_declaration: $ => prec.right(choice(
       seq(
         optional('final'),
-        // `def final x = 1` puts the modifier after `def`.
         // `var` may precede a type as `def` does: `var Map<K, V> m`.
         choice(
           'def',
-          seq('def', 'final'),
           alias($._var_keyword, 'var'),
           seq(choice('def', alias($._var_keyword, 'var')), field('type', $._type)),
         ),
+        $.variable_declarator,
+        repeat(seq(',', $.variable_declarator)),
+      ),
+      // Modifiers after `def`, as on a field: `def private x = 1`, `def static x`,
+      // `def final A.B x = f()`. prec.dynamic: `def final String s = 'x'` is one
+      // declaration, not `def final String` and then `s = 'x'`.
+      prec.dynamic(1, seq(
+        optional('final'),
+        'def',
+        repeat1($._modifier),
+        field('type', $._type),
+        $.variable_declarator,
+        repeat(seq(',', $.variable_declarator)),
+      )),
+      seq(
+        optional('final'),
+        'def',
+        repeat1($._modifier),
+        $.variable_declarator,
+        repeat(seq(',', $.variable_declarator)),
+      ),
+      // Modifiers before `def`: `private static def x = 1`, `static def String x`.
+      prec.dynamic(1, seq(
+        optional('final'),
+        choice('public', 'protected', 'private', 'static'),
+        repeat($._modifier),
+        'def',
+        field('type', $._type),
+        $.variable_declarator,
+        repeat(seq(',', $.variable_declarator)),
+      )),
+      seq(
+        optional('final'),
+        choice('public', 'protected', 'private', 'static'),
+        repeat($._modifier),
+        'def',
         $.variable_declarator,
         repeat(seq(',', $.variable_declarator)),
       ),
@@ -2924,6 +2972,7 @@ module.exports = grammar({
     // controller action that ends in `[model: value]` on its own line returns
     // a map; it isn't a subscript of the statement before it.
     // Several indexes select several elements: `list[1, 2]`, `map['a', 'b']`.
+    // The last may have a comma after it, as in a list: `new Server()[port: 1,]`.
     // An index may be spread: `(1..5)[*1..3]`.
     // An empty map is an index too: `render [:] as JSON` is `render[:]`.
     // So are named entries, which make one map: `A[x: 1, y: 2]`, `A[*: m]`.
@@ -2934,6 +2983,7 @@ module.exports = grammar({
         seq(
           field('index', $._subscript_index),
           repeat(seq(',', field('index', $._subscript_index))),
+          optional(','),
         ),
         ':',
       ),
