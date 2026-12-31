@@ -929,4 +929,49 @@ def static <T> T h(T t) { t }
 
 --------------------------------------------------------------------------------
 
-(source_file)
+(source_file
+  (class_declaration
+    (identifier)
+    (class_body
+      (method_declaration
+        (method_type_parameters
+          (type_parameter
+            (type_identifier)))
+        (type_identifier)
+        (identifier)
+        (formal_parameters
+          (formal_parameter
+            (type_identifier)
+            (identifier)))
+        (block
+          (expression_statement
+            (identifier))))
+      (method_declaration
+        (method_type_parameters
+          (type_parameter
+            (type_identifier))
+          (type_parameter
+            (type_identifier)))
+        (generic_type
+          (type_identifier)
+          (type_arguments
+            (type_identifier)
+            (type_identifier)))
+        (identifier)
+        (formal_parameters)
+        (block
+          (expression_statement
+            (null_literal))))))
+  (method_declaration
+    (method_type_parameters
+      (type_parameter
+        (type_identifier)))
+    (type_identifier)
+    (identifier)
+    (formal_parameters
+      (formal_parameter
+        (type_identifier)
+        (identifier)))
+    (block
+      (expression_statement
+        (identifier)))))

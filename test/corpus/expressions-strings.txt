@@ -1048,4 +1048,19 @@ GString interpolation that throws
 
 --------------------------------------------------------------------------------
 
-(source_file)
+(source_file
+  (expression_statement
+    (string_literal
+      (gstring_brace_interpolation
+        (closure_parameters)
+        (throw_statement
+          (object_creation_expression
+            (type_identifier)
+            (argument_list))))))
+  (expression_statement
+    (string_literal
+      (string_fragment)
+      (gstring_brace_interpolation
+        (throw_statement
+          (identifier)))
+      (string_fragment))))
