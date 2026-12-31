@@ -3245,7 +3245,7 @@ module.exports = grammar({
     // prec.dynamic: a lambda's body `{ T f = a -> b }` is a block with a declaration.
     _closure_parameter_name_default: $ => {
       const tail = [
-        field('name', choice($.identifier, alias('as', $.identifier))),
+        field('name', $.identifier),
         '=',
         field('default', choice(
           prec(PREC.ASSIGN + 1, $.identifier),
