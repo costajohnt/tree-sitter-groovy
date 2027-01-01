@@ -2510,3 +2510,46 @@ foo *[1, 2],
         (number_literal)
         (number_literal)))
     (number_literal)))
+
+================================================================================
+Command call in an argument list with an operator in its argument
+================================================================================
+
+foo(a b + c)
+x.foo(a b * c, d)
+over(orderby n in desc, m)
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list
+        (command_chain
+          (identifier)
+          (binary_expression
+            (identifier)
+            (identifier))))))
+  (expression_statement
+    (method_invocation
+      (field_access
+        (identifier)
+        (identifier))
+      (argument_list
+        (command_chain
+          (identifier)
+          (binary_expression
+            (identifier)
+            (identifier))
+          (identifier)))))
+  (expression_statement
+    (method_invocation
+      (identifier)
+      (argument_list
+        (command_chain
+          (identifier)
+          (membership_expression
+            (identifier)
+            (identifier))
+          (identifier))))))
